@@ -1,6 +1,7 @@
+import CryptoJS from 'crypto-js';
 import { ResumeData, TemplateType } from '@/types/resume';
-import { ATSAnalysisResult, calculateATSScore } from './atsEngine';
-import { BASE_DEMO_DATA } from '@/data/demoResumeData';
+import { calculateATSScore } from './atsEngine';
+import { BASE_DEMO_DATA, getDemoDataForTemplate } from '@/data/demoResumeData';
 
 export interface UserProfile {
   _id?: string;
@@ -42,6 +43,9 @@ export interface ApiResume {
 }
 
 interface StoredUser extends UserProfile {
+  passwordSalt?: string;
+  passwordHash?: string;
+  // Legacy plain-text field stripped & migrated automatically on read
   password?: string;
 }
 
@@ -56,6 +60,22 @@ function generateId(prefix = 'id'): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 }
 
+function generateSalt(): string {
+  return CryptoJS.lib.WordArray.random(16).toString();
+}
+
+function hashPassword(password: string, salt: string): string {
+  return CryptoJS.SHA256(`${salt}:${password}`).toString();
+}
+
+function sanitizeUser(user: StoredUser): UserProfile {
+  const { password: _p, passwordHash: _h, passwordSalt: _s, ...safeProfile } = user;
+  void _p;
+  void _h;
+  void _s;
+  return safeProfile;
+}
+
 function getStoredUsers(): StoredUser[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.USERS);
@@ -63,7 +83,31 @@ function getStoredUsers(): StoredUser[] {
       return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    // Migrate any legacy plain-text password records immediately
+    let mutated = false;
+    const migrated: StoredUser[] = parsed.map((u: StoredUser) => {
+      if (u && typeof u.password === 'string' && u.password.length > 0) {
+        const salt = generateSalt();
+        const hash = hashPassword(u.password, salt);
+        const { password: _removed, ...rest } = u;
+        void _removed;
+        mutated = true;
+        return {
+          ...rest,
+          passwordSalt: salt,
+          passwordHash: hash,
+        };
+      }
+      return u;
+    });
+
+    if (mutated) {
+      saveStoredUsers(migrated);
+    }
+
+    return migrated;
   } catch {
     return [];
   }
@@ -77,30 +121,45 @@ function saveStoredUsers(users: StoredUser[]): void {
   }
 }
 
-function getCurrentUser(): StoredUser | null {
+function getCurrentUser(): UserProfile | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (!raw) {
       return null;
     }
-    const user = JSON.parse(raw);
-    // Discard any residual mock session from previous versions
-    if (user && (user.id === 'usr-demo-1' || user.email === 'alex@example.com' || user.name === 'Suraj Rawat')) {
+    const parsed = JSON.parse(raw) as StoredUser;
+    if (
+      parsed &&
+      (parsed.id === 'usr-demo-1' ||
+        parsed.email === 'alex@example.com' ||
+        parsed.name === 'Suraj Rawat')
+    ) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
       return null;
     }
-    return user && user.id ? user : null;
+    if (!parsed || !parsed.id) return null;
+
+    // Ensure sensitive fields are never persisted in CURRENT_USER
+    if (parsed.password || parsed.passwordHash || parsed.passwordSalt) {
+      const clean = sanitizeUser(parsed);
+      setCurrentUser(clean);
+      return clean;
+    }
+    return sanitizeUser(parsed);
   } catch {
     return null;
   }
 }
 
-function setCurrentUser(user: StoredUser | null): void {
+function setCurrentUser(user: UserProfile | null): void {
   try {
     if (!user) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
     } else {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      localStorage.setItem(
+        STORAGE_KEYS.CURRENT_USER,
+        JSON.stringify(sanitizeUser(user as StoredUser))
+      );
     }
   } catch (err) {
     console.warn('[LocalStorage] Failed to set current user:', err);
@@ -115,7 +174,10 @@ function getUserResumes(userId: string): ApiResume[] {
       return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return [...parsed].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
   } catch {
     return [];
   }
@@ -130,21 +192,69 @@ function saveUserResumes(userId: string, resumes: ApiResume[]): void {
   }
 }
 
+function syncUserResumeStats(userId: string, resumes: ApiResume[]): void {
+  const users = getStoredUsers();
+  const idx = users.findIndex((u) => u.id === userId || u._id === userId);
+  const templatesUsed = Array.from(new Set(resumes.map((r) => r.selectedTemplate)));
+  const latest = resumes[0];
+  const stats = {
+    totalResumes: resumes.length,
+    latestResume: latest ? latest.title : '',
+    lastUpdated: latest ? latest.updatedAt : '',
+    templatesUsed,
+  };
+
+  if (idx >= 0) {
+    users[idx] = { ...users[idx], ...stats };
+    saveStoredUsers(users);
+  }
+
+  const current = getCurrentUser();
+  if (current && (current.id === userId || current._id === userId)) {
+    setCurrentUser({ ...current, ...stats });
+  }
+}
+
+function buildStarterResumeData(template: TemplateType, user: UserProfile | null): ResumeData {
+  const base = getDemoDataForTemplate(template) || BASE_DEMO_DATA;
+  if (!user) return { ...base };
+
+  return {
+    ...base,
+    fullName: user.name || base.fullName,
+    email: user.email || base.email,
+    phone: user.phone || base.phone,
+    location: user.location || base.location,
+    jobTitle: user.title || base.jobTitle,
+    linkedin: user.linkedin || base.linkedin,
+    github: user.github || base.github,
+    portfolio: user.portfolio || base.portfolio,
+    summary: user.bio ? user.bio : base.summary,
+  };
+}
+
 /**
  * Frontend-Only API Client
- * Persists user session and resume data in localStorage.
- * Calculates ATS scores client-side via deterministic TypeScript logic.
- * Structured cleanly so a backend can be connected in the future without changing consumers.
+ * Persists local browser user accounts (with salted SHA-256 password hashes)
+ * and user-scoped resume data in localStorage.
  */
 class ApiClient {
-  // Auth Methods (LocalStorage-backed)
   auth = {
-    register: async (payload: { name: string; email: string; password: string; confirmPassword?: string }) => {
+    register: async (payload: {
+      name: string;
+      email: string;
+      password: string;
+      confirmPassword?: string;
+    }) => {
       const trimmedEmail = payload.email.trim().toLowerCase();
       const trimmedName = payload.name.trim();
 
       if (!trimmedEmail || !payload.password || !trimmedName) {
         throw new Error('Please provide name, email, and password.');
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        throw new Error('Please enter a valid email address.');
       }
 
       if (payload.password.length < 6) {
@@ -162,52 +272,42 @@ class ApiClient {
       }
 
       const userId = generateId('usr');
-      const newUser: StoredUser = {
+      const salt = generateSalt();
+      const passHash = hashPassword(payload.password, salt);
+
+      const newStoredUser: StoredUser = {
         id: userId,
         _id: userId,
         name: trimmedName,
         email: trimmedEmail,
-        password: payload.password,
-        title: 'Software Professional',
+        passwordSalt: salt,
+        passwordHash: passHash,
+        title: '',
         phone: '',
         location: '',
-        bio: 'Crafting high-impact professional resumes.',
+        bio: '',
         avatar: '',
-        skills: ['Problem Solving', 'Communication', 'Technical Leadership'],
+        skills: [],
         linkedin: '',
         github: '',
         portfolio: '',
-        totalResumes: 1,
-        latestResume: `${trimmedName.replace(/\s+/g, '_')}_Resume.pdf`,
-        lastUpdated: 'Just now',
-        templatesUsed: ['frontend'],
+        totalResumes: 0,
+        latestResume: '',
+        lastUpdated: '',
+        templatesUsed: [],
         createdAt: new Date().toISOString(),
       };
 
-      users.push(newUser);
+      users.push(newStoredUser);
       saveStoredUsers(users);
-      setCurrentUser(newUser);
+      saveUserResumes(userId, []);
 
-      // Seed an initial resume for the user
-      const initialResume: ApiResume = {
-        _id: generateId('res'),
-        id: generateId('res'),
-        userId,
-        title: `${trimmedName}'s Resume`,
-        selectedTemplate: 'frontend',
-        resumeData: {
-          ...BASE_DEMO_DATA,
-          fullName: trimmedName,
-          email: trimmedEmail,
-        },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      saveUserResumes(userId, [initialResume]);
+      const safeUser = sanitizeUser(newStoredUser);
+      setCurrentUser(safeUser);
 
       return {
         success: true,
-        user: newUser,
+        user: safeUser,
         token: 'local-session-active',
         message: 'Account created successfully!',
       };
@@ -219,18 +319,39 @@ class ApiClient {
       const user = users.find((u) => u.email.toLowerCase() === trimmedEmail);
 
       if (!user) {
-        throw new Error('Invalid email or password. Please verify your credentials and try again.');
+        throw new Error(
+          'Invalid email or password. Please verify your credentials and try again.'
+        );
       }
 
-      if (user.password && user.password !== payload.password) {
-        throw new Error('Invalid email or password. Please verify your credentials and try again.');
+      if (user.passwordSalt && user.passwordHash) {
+        const candidateHash = hashPassword(payload.password, user.passwordSalt);
+        if (candidateHash !== user.passwordHash) {
+          throw new Error(
+            'Invalid email or password. Please verify your credentials and try again.'
+          );
+        }
+      } else {
+        throw new Error(
+          'Invalid email or password. Please verify your credentials and try again.'
+        );
       }
 
-      setCurrentUser(user);
+      const safeUser = sanitizeUser(user);
+      const resumes = getUserResumes(safeUser.id || '');
+      const hydratedUser: UserProfile = {
+        ...safeUser,
+        totalResumes: resumes.length,
+        latestResume: resumes[0]?.title || '',
+        lastUpdated: resumes[0]?.updatedAt || '',
+        templatesUsed: Array.from(new Set(resumes.map((r) => r.selectedTemplate))),
+      };
+
+      setCurrentUser(hydratedUser);
 
       return {
         success: true,
-        user,
+        user: hydratedUser,
         token: 'local-session-active',
         message: 'Logged in successfully!',
       };
@@ -243,47 +364,126 @@ class ApiClient {
 
     getMe: async () => {
       const user = getCurrentUser();
-      if (!user) {
+      if (!user || !user.id) {
         return { success: false, user: null };
       }
-      return { success: true, user };
+      const resumes = getUserResumes(user.id);
+      const hydrated: UserProfile = {
+        ...user,
+        totalResumes: resumes.length,
+        latestResume: resumes[0]?.title || '',
+        lastUpdated: resumes[0]?.updatedAt || '',
+        templatesUsed: Array.from(new Set(resumes.map((r) => r.selectedTemplate))),
+      };
+      return { success: true, user: hydrated };
     },
 
     updateProfile: async (data: Partial<UserProfile>) => {
       const current = getCurrentUser();
-      if (!current) {
+      if (!current || !current.id) {
         throw new Error('No user session active.');
       }
 
       const users = getStoredUsers();
-      const updatedUser: StoredUser = {
-        ...current,
+      const userIndex = users.findIndex((u) => u.id === current.id || u._id === current.id);
+
+      const nextEmail =
+        data.email !== undefined ? data.email.trim().toLowerCase() : current.email;
+      if (!nextEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        throw new Error('Please enter a valid email address.');
+      }
+
+      const duplicateEmail = users.find(
+        (u) => u.email.toLowerCase() === nextEmail && u.id !== current.id
+      );
+      if (duplicateEmail) {
+        throw new Error('That email address is already in use by another local account.');
+      }
+
+      const existingStored = userIndex >= 0 ? users[userIndex] : ({ ...current } as StoredUser);
+      const mergedStored: StoredUser = {
+        ...existingStored,
         ...data,
+        id: current.id,
+        _id: current._id || current.id,
+        email: nextEmail,
+        name: data.name !== undefined ? data.name.trim() : current.name,
       };
 
-      const userIndex = users.findIndex((u) => u.id === current.id || u.email === current.email);
+      // Never allow external payload to overwrite password hashes directly here
+      mergedStored.passwordSalt = existingStored.passwordSalt;
+      mergedStored.passwordHash = existingStored.passwordHash;
+      delete mergedStored.password;
+
       if (userIndex >= 0) {
-        users[userIndex] = updatedUser;
+        users[userIndex] = mergedStored;
       } else {
-        users.push(updatedUser);
+        users.push(mergedStored);
       }
 
       saveStoredUsers(users);
-      setCurrentUser(updatedUser);
+      const safeUser = sanitizeUser(mergedStored);
+      setCurrentUser(safeUser);
 
       return {
         success: true,
-        user: updatedUser,
+        user: safeUser,
         message: 'Profile updated successfully.',
+      };
+    },
+
+    changePassword: async (payload: { currentPassword: string; newPassword: string }) => {
+      const current = getCurrentUser();
+      if (!current || !current.id) {
+        throw new Error('Please sign in to change your password.');
+      }
+
+      if (!payload.currentPassword || !payload.newPassword) {
+        throw new Error('Please enter both your current password and a new password.');
+      }
+
+      if (payload.newPassword.length < 6) {
+        throw new Error('New password must be at least 6 characters long.');
+      }
+
+      const users = getStoredUsers();
+      const userIndex = users.findIndex((u) => u.id === current.id || u._id === current.id);
+      if (userIndex === -1) {
+        throw new Error('Local account record not found.');
+      }
+
+      const stored = users[userIndex];
+      if (!stored.passwordSalt || !stored.passwordHash) {
+        throw new Error('Password authentication is not configured for this local account.');
+      }
+
+      const currentHash = hashPassword(payload.currentPassword, stored.passwordSalt);
+      if (currentHash !== stored.passwordHash) {
+        throw new Error('Current password is incorrect.');
+      }
+
+      const newSalt = generateSalt();
+      const newHash = hashPassword(payload.newPassword, newSalt);
+
+      users[userIndex] = {
+        ...stored,
+        passwordSalt: newSalt,
+        passwordHash: newHash,
+      };
+      delete users[userIndex].password;
+      saveStoredUsers(users);
+
+      return {
+        success: true,
+        message: 'Password updated successfully.',
       };
     },
   };
 
-  // Resume Methods (LocalStorage-backed)
   resumes = {
     getAll: async () => {
       const user = getCurrentUser();
-      if (!user) {
+      if (!user || !user.id) {
         return {
           success: true,
           resumes: [],
@@ -298,7 +498,7 @@ class ApiClient {
 
     getById: async (id: string) => {
       const user = getCurrentUser();
-      if (!user) {
+      if (!user || !user.id) {
         throw new Error('Please sign in to access your resumes.');
       }
       const resumes = getUserResumes(user.id);
@@ -321,38 +521,32 @@ class ApiClient {
       resumeData?: ResumeData;
     }) => {
       const user = getCurrentUser();
-      const userId = user?.id || generateId('usr');
+      if (!user || !user.id) {
+        throw new Error('Please sign in to create a resume.');
+      }
+
+      const userId = user.id;
       const resumes = getUserResumes(userId);
-
+      const template = (data.selectedTemplate as TemplateType) || 'frontend';
       const resumeId = generateId('res');
-      const freshResumeData = data.resumeData || {
-        ...BASE_DEMO_DATA,
-        fullName: user?.name || '',
-        email: user?.email || '',
-      };
+      const freshResumeData = data.resumeData || buildStarterResumeData(template, user);
 
+      const now = new Date().toISOString();
       const newResume: ApiResume = {
         _id: resumeId,
         id: resumeId,
         userId,
         title: data.title?.trim() || 'Untitled Resume',
-        selectedTemplate: (data.selectedTemplate as TemplateType) || 'frontend',
+        selectedTemplate: template,
         atsScore: data.atsScore,
         resumeData: freshResumeData,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
       };
 
       const updatedResumes = [newResume, ...resumes];
       saveUserResumes(userId, updatedResumes);
-
-      // Update user stats
-      if (user) {
-        user.totalResumes = updatedResumes.length;
-        user.latestResume = `${newResume.title.replace(/\s+/g, '_')}.pdf`;
-        user.lastUpdated = 'Just now';
-        setCurrentUser(user);
-      }
+      syncUserResumeStats(userId, updatedResumes);
 
       return {
         success: true,
@@ -371,7 +565,10 @@ class ApiClient {
       }
     ) => {
       const user = getCurrentUser();
-      const userId = user?.id || 'anonymous';
+      if (!user || !user.id) {
+        throw new Error('Please sign in to update resumes.');
+      }
+      const userId = user.id;
       const resumes = getUserResumes(userId);
 
       const index = resumes.findIndex((r) => r._id === id || r.id === id);
@@ -382,25 +579,27 @@ class ApiClient {
       const existing = resumes[index];
       const resumeData = data.resumeData || existing.resumeData;
       const atsScore = data.atsScore !== undefined ? data.atsScore : existing.atsScore;
+      const nextTitle =
+        data.title !== undefined && data.title.trim().length > 0
+          ? data.title.trim()
+          : existing.title;
 
       const updatedResume: ApiResume = {
         ...existing,
-        title: data.title !== undefined ? data.title.trim() : existing.title,
+        title: nextTitle,
         selectedTemplate: (data.selectedTemplate as TemplateType) || existing.selectedTemplate,
         atsScore,
         resumeData,
         updatedAt: new Date().toISOString(),
       };
 
-      resumes[index] = updatedResume;
-      saveUserResumes(userId, resumes);
-
-      // Update user stats
-      if (user) {
-        user.latestResume = `${updatedResume.title.replace(/\s+/g, '_')}.pdf`;
-        user.lastUpdated = 'Recently';
-        setCurrentUser(user);
-      }
+      const nextList = [...resumes];
+      nextList[index] = updatedResume;
+      const sorted = nextList.sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+      saveUserResumes(userId, sorted);
+      syncUserResumeStats(userId, sorted);
 
       return {
         success: true,
@@ -411,7 +610,10 @@ class ApiClient {
 
     duplicate: async (id: string) => {
       const user = getCurrentUser();
-      const userId = user?.id || 'anonymous';
+      if (!user || !user.id) {
+        throw new Error('Please sign in to duplicate resumes.');
+      }
+      const userId = user.id;
       const resumes = getUserResumes(userId);
 
       const existing = resumes.find((r) => r._id === id || r.id === id);
@@ -420,17 +622,20 @@ class ApiClient {
       }
 
       const dupId = generateId('res');
+      const now = new Date().toISOString();
       const duplicatedResume: ApiResume = {
         ...existing,
         _id: dupId,
         id: dupId,
         title: `${existing.title} (Copy)`,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        resumeData: JSON.parse(JSON.stringify(existing.resumeData)),
+        createdAt: now,
+        updatedAt: now,
       };
 
       const updatedResumes = [duplicatedResume, ...resumes];
       saveUserResumes(userId, updatedResumes);
+      syncUserResumeStats(userId, updatedResumes);
 
       return {
         success: true,
@@ -441,16 +646,15 @@ class ApiClient {
 
     delete: async (id: string) => {
       const user = getCurrentUser();
-      const userId = user?.id || 'anonymous';
+      if (!user || !user.id) {
+        throw new Error('Please sign in to delete resumes.');
+      }
+      const userId = user.id;
       const resumes = getUserResumes(userId);
 
       const filtered = resumes.filter((r) => r._id !== id && r.id !== id);
       saveUserResumes(userId, filtered);
-
-      if (user) {
-        user.totalResumes = filtered.length;
-        setCurrentUser(user);
-      }
+      syncUserResumeStats(userId, filtered);
 
       return {
         success: true,
@@ -459,10 +663,17 @@ class ApiClient {
     },
   };
 
-  // ATS Analysis (Frontend TypeScript calculation)
   ats = {
-    analyze: async (data: { resumeData: ResumeData; targetRole?: string; jobDescription?: string }) => {
-      const result = calculateATSScore(data.resumeData, data.targetRole, data.jobDescription);
+    analyze: async (data: {
+      resumeData: ResumeData;
+      targetRole?: string;
+      jobDescription?: string;
+    }) => {
+      const result = calculateATSScore(
+        data.resumeData,
+        data.targetRole,
+        data.jobDescription
+      );
       return {
         success: true,
         data: result,

@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
   FileText,
-  FilePlus,
   Settings,
   LogOut,
   ChevronDown,
@@ -14,6 +14,7 @@ import { getInitials } from "@/lib/utils";
 interface ProfileDropdownProps {
   onNavigateToProfile?: () => void;
   onNavigateToDashboard?: () => void;
+  onNavigateToResumes?: () => void;
   onNavigateToEditor?: () => void;
   onNavigateToSettings?: () => void;
   className?: string;
@@ -21,16 +22,15 @@ interface ProfileDropdownProps {
 
 export default function ProfileDropdown({
   onNavigateToProfile,
-  onNavigateToDashboard,
-  onNavigateToEditor,
+  onNavigateToResumes,
   onNavigateToSettings,
   className = "",
 }: ProfileDropdownProps) {
   const { user, logout, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -49,7 +49,6 @@ export default function ProfileDropdown({
     };
   }, [isOpen]);
 
-  // Close on Escape key
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && isOpen) {
@@ -66,16 +65,19 @@ export default function ProfileDropdown({
 
   const initials = getInitials(user.name);
 
-  const handleAction = (callback?: () => void) => {
+  const handleGo = (fallbackPath: string, callback?: () => void) => {
     setIsOpen(false);
     if (callback) {
       callback();
+    } else {
+      navigate(fallbackPath);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsOpen(false);
-    logout();
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -87,14 +89,13 @@ export default function ProfileDropdown({
       <button
         type="button"
         id="profile-dropdown-trigger"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={`User profile for ${user.name}`}
-        className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border border-[rgba(17,17,17,0.10)] dark:border-[rgba(255,255,255,0.12)] bg-neutral-100/70 dark:bg-neutral-800/70 hover:bg-neutral-200/70 dark:hover:bg-neutral-700/70 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400 dark:focus-visible:ring-neutral-500 shadow-xs cursor-pointer select-none shrink-0"
+        aria-label={`Account menu for ${user.name}`}
+        className="flex items-center gap-2 pl-1 pr-2.5 py-1 min-h-[40px] rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer shrink-0"
       >
-        {/* Avatar / Initials (30px compact) */}
-        <div className="w-[30px] h-[30px] rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-xs shrink-0">
+        <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shrink-0">
           {user.avatar ? (
             <img
               src={user.avatar}
@@ -107,34 +108,34 @@ export default function ProfileDropdown({
           )}
         </div>
 
-        {/* User Name (13–14px, compact & graceful truncation) */}
-        <span className="inline-block text-[13px] md:text-[13.5px] font-medium text-[#111111] dark:text-white max-w-[80px] md:max-w-[95px] lg:max-w-[110px] truncate whitespace-nowrap">
+        <span className="hidden sm:inline-block text-[13.5px] font-semibold text-slate-900 dark:text-white max-w-[115px] truncate whitespace-nowrap">
           {user.name}
         </span>
 
-        {/* Chevron Dropdown Arrow */}
         <ChevronDown
-          className={`w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 transition-transform duration-200 shrink-0 ${
+          className={`w-3.5 h-3.5 text-slate-500 dark:text-neutral-400 transition-transform duration-200 shrink-0 ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}
           aria-hidden="true"
         />
       </button>
 
-      {/* Profile Dropdown Menu */}
+      {/* Dropdown Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            role="menu"
+            aria-label="User account options"
+            initial={{ opacity: 0, scale: 0.96, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="absolute right-0 mt-2 w-64 sm:w-72 rounded-2xl bg-[#FFFFFF] dark:bg-[#111111] border border-[rgba(17,17,17,0.10)] dark:border-[rgba(255,255,255,0.12)] shadow-2xl z-50 overflow-hidden"
+            exit={{ opacity: 0, scale: 0.96, y: -4 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-xl bg-white dark:bg-[#171717] border border-slate-200 dark:border-neutral-800 shadow-lg z-50 overflow-hidden"
           >
-            {/* Header: User Information */}
-            <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50">
+            {/* User Header */}
+            <div className="px-4 py-3.5 border-b border-slate-100 dark:border-neutral-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold text-sm bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold text-sm bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shrink-0">
                   {user.avatar ? (
                     <img
                       src={user.avatar}
@@ -148,83 +149,62 @@ export default function ProfileDropdown({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#111111] dark:text-white truncate">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     {user.name}
                   </p>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-neutral-400 truncate mt-0.5">
                     {user.email}
                   </p>
-                  {user.title && (
-                    <span className="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-semibold rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700">
-                      {user.title}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
 
-            {/* Menu Actions */}
-            <div className="p-2 space-y-1">
+            {/* Menu Items */}
+            <div className="p-1.5 space-y-0.5">
               <button
                 type="button"
+                role="menuitem"
                 id="menu-item-profile"
-                onClick={() => handleAction(onNavigateToProfile)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left"
+                onClick={() => handleGo("/profile", onNavigateToProfile)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-400 shrink-0">
-                  <User className="w-4 h-4" />
-                </div>
-                <span>Profile</span>
+                <User className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
+                <span>My Profile</span>
               </button>
 
               <button
                 type="button"
-                id="menu-item-my-resumes"
-                onClick={() => handleAction(onNavigateToDashboard)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left"
-              >
-                <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-400 shrink-0">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <span>My Resumes</span>
-              </button>
-
-              <button
-                type="button"
-                id="menu-item-create-resume"
-                onClick={() => handleAction(onNavigateToEditor)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left"
-              >
-                <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-400 shrink-0">
-                  <FilePlus className="w-4 h-4" />
-                </div>
-                <span>Create Resume</span>
-              </button>
-
-              <button
-                type="button"
+                role="menuitem"
                 id="menu-item-settings"
-                onClick={() => handleAction(onNavigateToSettings || onNavigateToProfile)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors text-left"
+                onClick={() => handleGo("/settings", onNavigateToSettings)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-400 shrink-0">
-                  <Settings className="w-4 h-4" />
-                </div>
-                <span>Settings</span>
+                <Settings className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
+                <span>Account Settings</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                id="menu-item-my-resumes"
+                onClick={() => handleGo("/resumes", onNavigateToResumes)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
+                <span>My Resumes</span>
               </button>
             </div>
 
-            {/* Logout Divider & Button */}
-            <div className="p-2 border-t border-gray-100 dark:border-gray-800">
+            {/* Logout */}
+            <div className="p-1.5 border-t border-slate-100 dark:border-neutral-800">
               <button
                 type="button"
+                role="menuitem"
                 id="menu-item-logout"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors text-left"
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors text-left cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0">
-                  <LogOut className="w-4 h-4" />
-                </div>
+                <LogOut className="w-4 h-4 shrink-0" />
                 <span>Logout</span>
               </button>
             </div>

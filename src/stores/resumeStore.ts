@@ -19,13 +19,15 @@ interface ResumeStore {
   setSelectedTemplate: (template: TemplateType) => void;
   setCurrentResumeTitle: (title: string) => void;
   resetResume: () => void;
+  clearStoreOnLogout: () => void;
 
-  // Backend Async Actions
+  // Storage Async Actions
   fetchUserResumes: () => Promise<ApiResume[]>;
   selectResumeToEdit: (resume: ApiResume) => void;
   loadResumeById: (id: string) => Promise<boolean>;
   createNewResume: (title?: string, template?: TemplateType) => Promise<ApiResume | null>;
   saveCurrentResume: () => Promise<boolean>;
+  renameResume: (id: string, newTitle: string) => Promise<boolean>;
   duplicateResume: (id: string) => Promise<ApiResume | null>;
   deleteResume: (id: string) => Promise<boolean>;
 }
@@ -35,6 +37,13 @@ export const initialResumeData: ResumeData = {
 };
 
 let autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+
+function clearAutoSaveTimer() {
+  if (autoSaveTimeout) {
+    clearTimeout(autoSaveTimeout);
+    autoSaveTimeout = null;
+  }
+}
 
 export const useResumeStore = create<ResumeStore>()((set, get) => ({
   currentResumeId: null,
@@ -48,17 +57,15 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
   atsScore: null,
 
   setResumeData: (data) => {
-    // Pure resume data update - NO automatic ATS calculation while creating or editing
     set((state) => ({
       resumeData: { ...state.resumeData, ...data },
     }));
 
-    // Debounced background auto-save to storage
     if (get().currentResumeId) {
-      if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+      clearAutoSaveTimer();
       autoSaveTimeout = setTimeout(() => {
         get().saveCurrentResume();
-      }, 1200);
+      }, 600);
     }
   },
 
@@ -67,10 +74,10 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
     set({ selectedTemplate: norm });
 
     if (get().currentResumeId) {
-      if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+      clearAutoSaveTimer();
       autoSaveTimeout = setTimeout(() => {
         get().saveCurrentResume();
-      }, 800);
+      }, 500);
     }
   },
 
@@ -78,14 +85,15 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
     set({ currentResumeTitle: title });
 
     if (get().currentResumeId) {
-      if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+      clearAutoSaveTimer();
       autoSaveTimeout = setTimeout(() => {
         get().saveCurrentResume();
-      }, 800);
+      }, 500);
     }
   },
 
-  resetResume: () =>
+  resetResume: () => {
+    clearAutoSaveTimer();
     set({
       currentResumeId: null,
       currentResumeTitle: 'My Resume',
@@ -93,7 +101,23 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       selectedTemplate: 'frontend',
       atsScore: null,
       lastSavedAt: null,
-    }),
+    });
+  },
+
+  clearStoreOnLogout: () => {
+    clearAutoSaveTimer();
+    set({
+      currentResumeId: null,
+      currentResumeTitle: 'My Resume',
+      resumeData: initialResumeData,
+      selectedTemplate: 'frontend',
+      savedResumes: [],
+      isLoadingResumes: false,
+      isSaving: false,
+      lastSavedAt: null,
+      atsScore: null,
+    });
+  },
 
   fetchUserResumes: async () => {
     set({ isLoadingResumes: true });
@@ -102,19 +126,22 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       if (res.success && Array.isArray(res.resumes)) {
         set({ savedResumes: res.resumes });
 
-        // If no active resume is selected, choose the most recent one
         const currentId = get().currentResumeId;
         const exists = res.resumes.some((r) => String(r._id) === String(currentId));
-        if (!exists && res.resumes.length > 0) {
-          const first = res.resumes[0];
-          get().selectResumeToEdit(first);
+        if (!exists && res.resumes.length === 0) {
+          set({
+            currentResumeId: null,
+            currentResumeTitle: 'My Resume',
+            atsScore: null,
+            lastSavedAt: null,
+          });
         }
 
         return res.resumes;
       }
       return [];
     } catch (err) {
-      console.error('[Store] Failed to fetch resumes from backend:', err);
+      console.error('[Store] Failed to fetch resumes:', err);
       return [];
     } finally {
       set({ isLoadingResumes: false });
@@ -122,6 +149,7 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
   },
 
   selectResumeToEdit: (resume: ApiResume) => {
+    clearAutoSaveTimer();
     const template = normalizeTemplateId(resume.selectedTemplate || 'frontend');
     const resumeData = resume.resumeData || initialResumeData;
 
@@ -130,7 +158,7 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       currentResumeTitle: resume.title || 'My Resume',
       selectedTemplate: template,
       resumeData,
-      atsScore: resume.lastAtsAnalysis?.score ?? null,
+      atsScore: resume.lastAtsAnalysis?.score ?? resume.atsScore ?? null,
       lastSavedAt: resume.updatedAt || new Date().toISOString(),
     });
   },
@@ -150,14 +178,12 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
   },
 
   createNewResume: async (title = 'Untitled Resume', template: TemplateType = 'frontend') => {
+    clearAutoSaveTimer();
     set({ isSaving: true });
     try {
-      const freshData = { ...initialResumeData };
-
       const res = await api.resumes.create({
         title,
         selectedTemplate: template,
-        resumeData: freshData,
       });
 
       if (res.success && res.resume) {
@@ -166,7 +192,7 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
           currentResumeId: String(res.resume._id),
           currentResumeTitle: res.resume.title,
           selectedTemplate: normalizeTemplateId(res.resume.selectedTemplate),
-          resumeData: res.resume.resumeData || freshData,
+          resumeData: res.resume.resumeData,
           atsScore: null,
           lastSavedAt: res.resume.updatedAt,
         }));
@@ -174,7 +200,7 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       }
       return null;
     } catch (err) {
-      console.error('[Store] Failed to create resume in backend:', err);
+      console.error('[Store] Failed to create resume:', err);
       return null;
     } finally {
       set({ isSaving: false });
@@ -184,7 +210,6 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
   saveCurrentResume: async () => {
     const { currentResumeId, currentResumeTitle, selectedTemplate, resumeData } = get();
     if (!currentResumeId) {
-      // Create new on backend if none exists yet
       const created = await get().createNewResume(currentResumeTitle, selectedTemplate);
       return !!created;
     }
@@ -198,20 +223,47 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       });
 
       if (res.success && res.resume) {
+        set((state) => {
+          const updatedList = state.savedResumes
+            .map((r) => (String(r._id) === String(currentResumeId) ? res.resume : r))
+            .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+          return {
+            lastSavedAt: res.resume.updatedAt,
+            savedResumes: updatedList,
+          };
+        });
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error('[Store] Failed to save resume:', err);
+      return false;
+    } finally {
+      set({ isSaving: false });
+    }
+  },
+
+  renameResume: async (id: string, newTitle: string) => {
+    const trimmed = newTitle.trim();
+    if (!trimmed) return false;
+    try {
+      const res = await api.resumes.update(id, { title: trimmed });
+      if (res.success && res.resume) {
         set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          savedResumes: state.savedResumes.map((r) =>
-            String(r._id) === String(currentResumeId) ? res.resume : r
-          ),
+          savedResumes: state.savedResumes
+            .map((r) => (String(r._id) === String(id) ? res.resume : r))
+            .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
+          ...(String(state.currentResumeId) === String(id)
+            ? { currentResumeTitle: res.resume.title }
+            : {}),
         }));
         return true;
       }
       return false;
     } catch (err) {
-      console.error('[Store] Failed to save resume to backend:', err);
+      console.error('[Store] Failed to rename resume:', err);
       return false;
-    } finally {
-      set({ isSaving: false });
     }
   },
 

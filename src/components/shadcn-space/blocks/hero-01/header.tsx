@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Menu,
@@ -8,6 +9,8 @@ import {
   Linkedin,
   FileText,
   User,
+  Settings,
+  LayoutDashboard,
   LogOut,
 } from "lucide-react";
 import {
@@ -85,6 +88,7 @@ const Header = ({
   onScrollTo,
 }: HeaderProps) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
 
   const [sticky, setSticky] = useState(false);
@@ -363,44 +367,73 @@ const Header = ({
                           />
                         )}
 
-                        {onNavigateToDashboard && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsOpen(false);
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            if (onNavigateToDashboard) {
                               onNavigateToDashboard();
-                            }}
-                            className="flex items-center gap-2.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
-                          >
-                            <FileText className="w-4 h-4" />
-                            <span>My Resumes</span>
-                          </button>
-                        )}
-
-                        {onNavigateToProfile && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsOpen(false);
-                              onNavigateToProfile();
-                            }}
-                            className="flex items-center gap-2.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
-                          >
-                            <User className="w-4 h-4" />
-                            <span>Profile</span>
-                          </button>
-                        )}
+                            } else {
+                              navigate("/dashboard");
+                            }
+                          }}
+                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                        >
+                          <LayoutDashboard className="w-4 h-4" />
+                          <span>Dashboard</span>
+                        </button>
 
                         <button
                           type="button"
                           onClick={() => {
                             setIsOpen(false);
-                            logout();
+                            navigate("/resumes");
                           }}
-                          className="flex items-center gap-2.5 py-2 text-sm font-medium text-red-600 dark:text-red-400 transition-colors text-left"
+                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                        >
+                          <FileText className="w-4 h-4" />
+                          <span>My Resumes</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            if (onNavigateToProfile) {
+                              onNavigateToProfile();
+                            } else {
+                              navigate("/profile");
+                            }
+                          }}
+                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                        >
+                          <User className="w-4 h-4" />
+                          <span>My Profile</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
+                            navigate("/settings");
+                          }}
+                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                        >
+                          <Settings className="w-4 h-4" />
+                          <span>Account Settings</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setIsOpen(false);
+                            await logout();
+                            navigate("/login", { replace: true });
+                          }}
+                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 transition-colors text-left"
                         >
                           <LogOut className="w-4 h-4" />
-                          <span>Sign Out</span>
+                          <span>Logout</span>
                         </button>
                       </div>
                     ) : (

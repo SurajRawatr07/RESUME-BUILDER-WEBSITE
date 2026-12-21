@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import BrandWordmark from "@/components/ui/BrandWordmark";
@@ -39,6 +39,13 @@ export default function AuthPage({
   const { login, signup } = useAuth();
 
   const [mode, setMode] = useState<"signin" | "signup">(initialMode);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError(null);
+    setSuccessMessage(null);
+  }, [initialMode]);
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -103,12 +110,12 @@ export default function AuthPage({
       setIsLoading(false);
 
       if (res.success) {
-        setSuccessMessage("Welcome back! Signing you in...");
+        setSuccessMessage("Welcome back! Redirecting to your dashboard...");
         setTimeout(() => {
           if (onLoginSuccess) {
             onLoginSuccess();
           }
-        }, 400);
+        }, 150);
       } else {
         setError(res.message || "Invalid credentials. Please verify and try again.");
       }
@@ -160,7 +167,7 @@ export default function AuthPage({
           } else if (onLoginSuccess) {
             onLoginSuccess();
           }
-        }, 500);
+        }, 150);
       } else {
         setError(res.message || "An account with this email address already exists.");
       }

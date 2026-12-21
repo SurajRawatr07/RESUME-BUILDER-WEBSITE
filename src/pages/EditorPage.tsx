@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -26,7 +27,8 @@ interface EditorPageProps {
   onNavigateToProfile?: () => void;
 }
 
-export default function EditorPage({ onBack, onNavigateToProfile }: EditorPageProps) {
+export default function EditorPage({ onBack }: EditorPageProps) {
+  const { resumeId } = useParams<{ resumeId?: string }>();
   const { isDark } = useTheme();
   const {
     currentResumeId,
@@ -37,7 +39,25 @@ export default function EditorPage({ onBack, onNavigateToProfile }: EditorPagePr
     selectedTemplate,
     setSelectedTemplate,
     atsScore,
+    loadResumeById,
+    saveCurrentResume,
+    fetchUserResumes,
   } = useResumeStore();
+
+  useEffect(() => {
+    if (resumeId && resumeId !== currentResumeId) {
+      loadResumeById(resumeId);
+    } else if (!resumeId && !currentResumeId) {
+      fetchUserResumes();
+    }
+  }, [resumeId, currentResumeId, loadResumeById, fetchUserResumes]);
+
+  const handleBackToDashboard = async () => {
+    if (currentResumeId) {
+      await saveCurrentResume();
+    }
+    onBack();
+  };
 
   const [showPreview, setShowPreview] = useState(true);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
@@ -146,19 +166,19 @@ export default function EditorPage({ onBack, onNavigateToProfile }: EditorPagePr
             <Button
               variant="ghost"
               size="sm"
-              onClick={onBack}
-              aria-label="Back"
+              onClick={handleBackToDashboard}
+              aria-label="Back to Dashboard"
               className={`rounded-xl transition-colors shrink-0 ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-indigo-50 hover:text-indigo-600'}`}
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">Back</span>
+              <span className="hidden sm:inline">Dashboard</span>
             </Button>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <BrandWordmark
                 size="md"
-                className="hidden sm:inline-block"
-                onClick={onBack}
-                ariaLabel="Resume Craft Home"
+                className="hidden sm:inline-block shrink-0"
+                onClick={handleBackToDashboard}
+                ariaLabel="Resume Craft Dashboard"
               />
               {/* Editable Resume Title (Visible on tablet & desktop, clean and minimal) */}
               <input
