@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -14,20 +14,23 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LandingPage from './pages/LandingPage';
-import EditorPage from './pages/EditorPage';
-import ProfilePage from './pages/ProfilePage';
-import MyResumesPage from './pages/MyResumesPage';
-import TemplatesPage from './pages/TemplatesPage';
-import AccountSettingsPage from './pages/AccountSettingsPage';
-import CustomDesignerPage from './pages/CustomDesignerPage';
-import CreateResumeModal from './components/features/CreateResumeModal';
 import FloatingPathsBackground from './components/ui/floating-paths-background';
 import { useResumeStore } from './stores/resumeStore';
 import { TemplateType, normalizeTemplateId } from './types/resume';
 import { CustomDocument } from './types/customDesigner';
 import { getTemplateById } from './components/templates/registry';
 import { userPreferencesStorage } from './lib/storage';
+import { api } from './lib/api';
 import ErrorBoundary from './components/common/ErrorBoundary';
+
+// Code-split heavy authenticated workspace pages so the public homepage & auth pages load fast and stay isolated from editor-only dependencies
+const EditorPage = lazy(() => import('./pages/EditorPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const MyResumesPage = lazy(() => import('./pages/MyResumesPage'));
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage'));
+const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage'));
+const CustomDesignerPage = lazy(() => import('./pages/CustomDesignerPage'));
+const CreateResumeModal = lazy(() => import('./components/features/CreateResumeModal'));
 
 const PENDING_TEMPLATE_KEY = 'rc_pending_template';
 
@@ -83,7 +86,7 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, refreshUser } = useAuth();
+  const { isAuthenticated, refreshUser, logout } = useAuth();
   const {
     createNewResume,
     createCustomResume,
@@ -97,6 +100,7 @@ function AppRoutes() {
     readPendingTemplate()
   );
   const [showHomeCreateModal, setShowHomeCreateModal] = useState(false);
+  const isCreatingRef = useRef(false);
 
   // Restore any preserved pending template once user lands back on homepage authenticated
   useEffect(() => {
@@ -139,24 +143,44 @@ function AppRoutes() {
   const handleLandingStartBuilding = async (templateId?: TemplateType) => {
     if (!isAuthenticated) {
       if (templateId) {
-        writePendingTemplate(templateId);
-        setPendingTemplateId(templateId);
-        userPreferencesStorage.setLastSelectedTemplate(templateId);
+        const normalized = normalizeTemplateId(templateId);
+        writePendingTemplate(normalized);
+        setPendingTemplateId(normalized);
+        setSelectedTemplate(normalized);
+        userPreferencesStorage.setLastSelectedTemplate(normalized);
       }
       navigate('/login');
       return;
     }
 
     if (templateId) {
-      writePendingTemplate(null);
-      setPendingTemplateId(null);
-      userPreferencesStorage.setLastSelectedTemplate(templateId);
-      const tplDef = getTemplateById(templateId);
-      const created = await createNewResume(`${tplDef.name} Resume`, templateId);
-      if (created) {
-        await refreshUser();
-        navigate(`/editor/${created._id}`);
-        return;
+      if (isCreatingRef.current) return;
+      isCreatingRef.current = true;
+      try {
+        const normalized = normalizeTemplateId(templateId);
+        setSelectedTemplate(normalized);
+        userPreferencesStorage.setLastSelectedTemplate(normalized);
+        const tplDef = getTemplateById(normalized);
+        const created = await createNewResume(`${tplDef.name} Resume`, normalized);
+        if (created) {
+          writePendingTemplate(null);
+          setPendingTemplateId(null);
+          await refreshUser();
+          navigate(`/editor/${created._id}`);
+          return;
+        }
+
+        // Verify whether local session expired or was cleared
+        const sessionCheck = await api.auth.getMe();
+        if (!sessionCheck.success || !sessionCheck.user) {
+          writePendingTemplate(normalized);
+          setPendingTemplateId(normalized);
+          await logout();
+          navigate('/login');
+          return;
+        }
+      } finally {
+        isCreatingRef.current = false;
       }
     }
 
@@ -165,28 +189,48 @@ function AppRoutes() {
   };
 
   const handleHomeModalCreate = async (title: string, template: TemplateType) => {
+    const normalized = normalizeTemplateId(template);
+    setSelectedTemplate(normalized);
+    const created = await createNewResume(title, normalized);
+    if (!created) {
+      const sessionCheck = await api.auth.getMe();
+      if (!sessionCheck.success || !sessionCheck.user) {
+        writePendingTemplate(normalized);
+        setPendingTemplateId(normalized);
+        setShowHomeCreateModal(false);
+        await logout();
+        navigate('/login');
+        return;
+      }
+      throw new Error('Could not create your resume. Please try again.');
+    }
     writePendingTemplate(null);
     setPendingTemplateId(null);
-    const created = await createNewResume(title, template);
-    if (created) {
-      setShowHomeCreateModal(false);
-      await refreshUser();
-      navigate(`/editor/${created._id}`);
-    }
+    setShowHomeCreateModal(false);
+    await refreshUser();
+    navigate(`/editor/${created._id}`);
   };
 
   const handleHomeModalCreateCustom = async (
     title: string,
     customDocument: CustomDocument
   ) => {
+    const created = await createCustomResume(title, customDocument);
+    if (!created) {
+      const sessionCheck = await api.auth.getMe();
+      if (!sessionCheck.success || !sessionCheck.user) {
+        setShowHomeCreateModal(false);
+        await logout();
+        navigate('/login');
+        return;
+      }
+      throw new Error('Could not create your custom resume. Please try again.');
+    }
     writePendingTemplate(null);
     setPendingTemplateId(null);
-    const created = await createCustomResume(title, customDocument);
-    if (created) {
-      setShowHomeCreateModal(false);
-      await refreshUser();
-      navigate(`/designer/${created._id}`);
-    }
+    setShowHomeCreateModal(false);
+    await refreshUser();
+    navigate(`/designer/${created._id}`);
   };
 
   const handleDismissPendingTemplate = () => {
@@ -206,6 +250,7 @@ function AppRoutes() {
           fallbackMessage="An issue occurred loading this section. You can return to the homepage."
           onReset={() => navigate('/')}
         >
+          <Suspense fallback={<SessionLoader />}>
           <Routes>
             {/* Central Main Homepage (both logged-out and logged-in users) */}
             <Route
@@ -354,18 +399,27 @@ function AppRoutes() {
             {/* Catch-all fallback to Main Homepage */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </ErrorBoundary>
       </div>
 
       {/* Homepage Create Resume Modal (for authenticated users clicking general "Create Resume") */}
-      {isAuthenticated && (
-        <CreateResumeModal
-          isOpen={showHomeCreateModal}
-          onClose={() => setShowHomeCreateModal(false)}
-          initialTemplate={pendingTemplateId || selectedTemplate}
-          onCreate={handleHomeModalCreate}
-          onCreateCustom={handleHomeModalCreateCustom}
-        />
+      {isAuthenticated && showHomeCreateModal && (
+        <ErrorBoundary
+          fallbackTitle="Could not open template selector"
+          fallbackMessage="Please close and try again."
+          onReset={() => setShowHomeCreateModal(false)}
+        >
+          <Suspense fallback={null}>
+            <CreateResumeModal
+              isOpen={showHomeCreateModal}
+              onClose={() => setShowHomeCreateModal(false)}
+              initialTemplate={pendingTemplateId || selectedTemplate}
+              onCreate={handleHomeModalCreate}
+              onCreateCustom={handleHomeModalCreateCustom}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );

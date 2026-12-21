@@ -16,7 +16,7 @@ export const AnimatedResponsiveDevicesIcon: React.FC<AnimatedIconProps> = ({
 
   const transition = {
     duration: 0.65,
-    ease: [0.25, 1, 0.5, 1],
+    ease: [0.25, 1, 0.5, 1] as const,
   };
 
   return (

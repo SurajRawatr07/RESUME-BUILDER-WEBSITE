@@ -1,11 +1,6 @@
 import { ResumeData, Experience, Education, Project, Certification } from '@/types/resume';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-// @ts-expect-error mammoth browser bundle provides standard extractRawText({ arrayBuffer })
-import mammoth from 'mammoth/mammoth.browser.min.js';
 
-// Configure local Vite-bundled PDF.js worker (no external CDN dependency)
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+let pdfWorkerConfigured = false;
 
 export const MAX_IMPORT_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const ALLOWED_EXTENSIONS = new Set(['pdf', 'docx', 'txt', 'json', 'md']);
@@ -465,7 +460,10 @@ export async function extractTextFromFile(file: File): Promise<string> {
   if (extension === 'docx') {
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.extractRawText({ arrayBuffer });
+      const mammothMod = await import('mammoth/mammoth.browser.min.js');
+      const mammothLib = (mammothMod as unknown as { default?: { extractRawText: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value?: string }> }; extractRawText?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value?: string }> }).default
+        || (mammothMod as unknown as { extractRawText: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value?: string }> });
+      const result = await mammothLib.extractRawText({ arrayBuffer });
       const text = (result?.value || '').trim();
       if (text.length < 15) {
         throw new Error('No readable text could be extracted from this DOCX file.');
@@ -480,7 +478,15 @@ export async function extractTextFromFile(file: File): Promise<string> {
 
   if (extension === 'pdf') {
     try {
-      const arrayBuffer = await file.arrayBuffer();
+      const [arrayBuffer, pdfjsLib, workerMod] = await Promise.all([
+        file.arrayBuffer(),
+        import('pdfjs-dist'),
+        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+      ]);
+      if (!pdfWorkerConfigured && workerMod?.default) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+        pdfWorkerConfigured = true;
+      }
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
       const pdf = await loadingTask.promise;
 

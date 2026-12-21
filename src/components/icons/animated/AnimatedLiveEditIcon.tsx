@@ -16,7 +16,7 @@ export const AnimatedLiveEditIcon: React.FC<AnimatedIconProps> = ({
 
   const transition = {
     duration: 0.65,
-    ease: [0.25, 1, 0.5, 1],
+    ease: [0.25, 1, 0.5, 1] as const,
   };
 
   return (
@@ -80,7 +80,7 @@ export const AnimatedLiveEditIcon: React.FC<AnimatedIconProps> = ({
             ? { pathLength: [0, 1], opacity: [0.2, 1] }
             : { pathLength: 1, opacity: 1 }
         }
-        transition={{ duration: 0.6, ease: [0.25, 1, 0.5, 1], delay: 0.28 }}
+        transition={{ duration: 0.6, ease: [0.25, 1, 0.5, 1] as const, delay: 0.28 }}
       />
 
       {/* Typing Cursor */}
@@ -107,7 +107,7 @@ export const AnimatedLiveEditIcon: React.FC<AnimatedIconProps> = ({
               }
             : { x: 0, y: 0 }
         }
-        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
+        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] as const }}
       >
         <motion.path
           d="M 13.5 6.5 L 18 2 L 22 6 L 17.5 10.5 L 13 11 L 13.5 6.5 Z"

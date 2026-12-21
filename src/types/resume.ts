@@ -2,6 +2,7 @@ export interface ResumeData {
   // Personal Info
   fullName: string;
   jobTitle: string;
+  targetRole?: string;
   email: string;
   phone: string;
   location: string;
@@ -53,6 +54,7 @@ export interface Experience {
 export interface Education {
   id: string;
   degree: string;
+  fieldOfStudy?: string;
   institution: string;
   location: string;
   graduationDate: string;

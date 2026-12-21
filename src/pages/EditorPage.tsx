@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -8,6 +8,10 @@ import {
   FileText,
   FileDown,
   Printer,
+  Save,
+  Check,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useResumeStore } from '@/stores/resumeStore';
@@ -29,6 +33,7 @@ interface EditorPageProps {
 
 export default function EditorPage({ onBack }: EditorPageProps) {
   const { resumeId } = useParams<{ resumeId?: string }>();
+  const navigate = useNavigate();
   const { isDark } = useTheme();
   const {
     currentResumeId,
@@ -39,18 +44,83 @@ export default function EditorPage({ onBack }: EditorPageProps) {
     selectedTemplate,
     setSelectedTemplate,
     atsScore,
+    isSaving,
     loadResumeById,
     saveCurrentResume,
     fetchUserResumes,
+    selectResumeToEdit,
+    createNewResume,
   } = useResumeStore();
 
+  const [isLoadingResume, setIsLoadingResume] = useState<boolean>(
+    () => Boolean(resumeId && resumeId !== currentResumeId)
+  );
+  const [notFound, setNotFound] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<'idle' | 'saved'>('idle');
+
   useEffect(() => {
-    if (resumeId && resumeId !== currentResumeId) {
-      loadResumeById(resumeId);
-    } else if (!resumeId && !currentResumeId) {
-      fetchUserResumes();
+    let cancelled = false;
+
+    const syncResume = async () => {
+      if (resumeId) {
+        if (resumeId === currentResumeId) {
+          setNotFound(false);
+          setIsLoadingResume(false);
+          return;
+        }
+        setIsLoadingResume(true);
+        setNotFound(false);
+        const loaded = await loadResumeById(resumeId);
+        if (!cancelled) {
+          setNotFound(!loaded);
+          setIsLoadingResume(false);
+        }
+        return;
+      }
+
+      // Visiting /editor without an ID: ensure a resume is loaded or created
+      if (!currentResumeId) {
+        setIsLoadingResume(true);
+        const list = await fetchUserResumes();
+        if (cancelled) return;
+        const firstTemplateResume = list.find((r) => r.editorMode !== 'custom');
+        if (firstTemplateResume) {
+          selectResumeToEdit(firstTemplateResume);
+          navigate(`/editor/${firstTemplateResume._id}`, { replace: true });
+        } else {
+          const created = await createNewResume('My Resume', selectedTemplate);
+          if (!cancelled && created) {
+            navigate(`/editor/${created._id}`, { replace: true });
+          }
+        }
+        if (!cancelled) {
+          setIsLoadingResume(false);
+        }
+      }
+    };
+
+    syncResume();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    resumeId,
+    currentResumeId,
+    loadResumeById,
+    fetchUserResumes,
+    selectResumeToEdit,
+    createNewResume,
+    selectedTemplate,
+    navigate,
+  ]);
+
+  const handleManualSave = async () => {
+    const ok = await saveCurrentResume();
+    if (ok) {
+      setSaveFeedback('saved');
+      setTimeout(() => setSaveFeedback('idle'), 2000);
     }
-  }, [resumeId, currentResumeId, loadResumeById, fetchUserResumes]);
+  };
 
   const handleBackToDashboard = async () => {
     if (currentResumeId) {
@@ -59,7 +129,10 @@ export default function EditorPage({ onBack }: EditorPageProps) {
     onBack();
   };
 
-  const [showPreview, setShowPreview] = useState(true);
+  // Default to Edit view on mobile/tablet (< 1024px) so users can edit fields immediately; desktop shows both side-by-side
+  const [showPreview, setShowPreview] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -152,6 +225,43 @@ export default function EditorPage({ onBack }: EditorPageProps) {
     setIsExporting(false);
   };
 
+  if (isLoadingResume) {
+    return (
+      <div className={`min-h-screen flex items-center justify-center ${isDark ? 'bg-[#111111] text-white' : 'bg-slate-50 text-slate-900'}`}>
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+          <p className="text-sm font-medium text-slate-600 dark:text-neutral-300">Loading resume editor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <div className={`min-h-screen flex items-center justify-center p-4 ${isDark ? 'bg-[#111111] text-white' : 'bg-slate-50 text-slate-900'}`}>
+        <div className={`max-w-md w-full rounded-2xl border p-6 text-center space-y-4 ${isDark ? 'bg-[#171717] border-neutral-800' : 'bg-white border-slate-200 shadow-sm'}`}>
+          <div className="w-11 h-11 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-lg font-bold">Resume Not Found</h1>
+            <p className="text-sm text-slate-600 dark:text-neutral-400">
+              This resume may have been deleted or belongs to a different account.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={() => navigate('/resumes')} className="cursor-pointer">
+              My Resumes
+            </Button>
+            <Button type="button" onClick={onBack} className="bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">
+              Back to Home
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -194,32 +304,63 @@ export default function EditorPage({ onBack }: EditorPageProps) {
             </div>
           </div>
 
-          {/* Right Primary Actions: ONLY ATS Score and Export */}
+          {/* Right Primary Actions: Save, ATS Score, and Export */}
           <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Explicit Save Button with live status */}
+            <Button
+              type="button"
+              id="editor-save-btn"
+              variant="outline"
+              size="sm"
+              disabled={isSaving}
+              onClick={handleManualSave}
+              className={`flex items-center gap-1.5 rounded-xl font-semibold text-xs px-3 py-1.5 transition-all shadow-2xs cursor-pointer ${
+                saveFeedback === 'saved'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : isDark
+                  ? 'border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 hover:text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              {isSaving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : saveFeedback === 'saved' ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden xs:inline sm:inline">
+                {isSaving ? 'Saving...' : saveFeedback === 'saved' ? 'Saved' : 'Save'}
+              </span>
+            </Button>
+
             {/* ATS Score Button (Analyzes current resume and opens detailed score & improvement suggestions) */}
             <Button
+              type="button"
               id="editor-ats-score-btn"
               variant="outline"
               size="sm"
               onClick={() => handleOpenFeature('ats_diagnostic')}
-              className={`flex items-center gap-1.5 rounded-xl font-semibold text-xs px-3 py-1.5 transition-all shadow-2xs ${
+              className={`flex items-center gap-1.5 rounded-xl font-semibold text-xs px-3 py-1.5 transition-all shadow-2xs cursor-pointer ${
                 isDark
                   ? 'border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800 hover:text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <FileCheck className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
-              <span>ATS Score</span>
+              <span className="hidden sm:inline">ATS Score</span>
+              <span className="sm:hidden">ATS</span>
             </Button>
 
             {/* Export Button & Menu */}
             <div className="relative">
               <Button
+                type="button"
                 id="editor-export-btn"
                 onClick={() => setShowExportMenu(!showExportMenu)}
                 size="sm"
                 disabled={isExporting}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all rounded-xl font-semibold text-xs px-3 py-1.5 flex items-center gap-1.5"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all rounded-xl font-semibold text-xs px-3 py-1.5 flex items-center gap-1.5 cursor-pointer"
               >
                 {isExporting ? (
                   <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
@@ -241,27 +382,31 @@ export default function EditorPage({ onBack }: EditorPageProps) {
                     className={`absolute right-0 top-full mt-2 w-48 rounded-2xl shadow-2xl border overflow-hidden z-50 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}
                   >
                     <button
+                      type="button"
+                      id="editor-download-pdf-btn"
                       onClick={handleExportPDF}
-                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-indigo-50'}`}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-indigo-50'}`}
                     >
                       <FileText className="w-4 h-4 text-red-500" />
                       Download PDF
                     </button>
                     <div className={`h-px mx-4 ${isDark ? 'bg-gray-700' : 'bg-gray-100'}`} />
                     <button
+                      type="button"
                       onClick={() => {
                         setShowExportMenu(false);
                         window.print();
                       }}
-                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-emerald-50'}`}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-emerald-50'}`}
                     >
                       <Printer className="w-4 h-4 text-emerald-500" />
                       Print / Vector PDF
                     </button>
                     <div className={`h-px mx-4 ${isDark ? 'bg-gray-700' : 'bg-gray-100'}`} />
                     <button
+                      type="button"
                       onClick={handleExportDOCX}
-                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-blue-50'}`}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${isDark ? 'text-gray-200 hover:bg-gray-700' : 'text-gray-700 hover:bg-blue-50'}`}
                     >
                       <FileDown className="w-4 h-4 text-blue-500" />
                       Export as DOCX
@@ -276,8 +421,10 @@ export default function EditorPage({ onBack }: EditorPageProps) {
         {/* Mobile Tab Switcher (Edit vs Preview) for responsive ergonomics */}
         <div className={`lg:hidden flex border-t ${isDark ? 'border-neutral-800' : 'border-slate-200'}`}>
           <button
+            type="button"
+            id="editor-mobile-edit-tab"
             onClick={() => setShowPreview(false)}
-            className={`flex-1 py-2 text-xs font-semibold transition-colors ${
+            className={`flex-1 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
               !showPreview
                 ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/20'
                 : isDark ? 'text-neutral-400' : 'text-neutral-500'
@@ -286,8 +433,10 @@ export default function EditorPage({ onBack }: EditorPageProps) {
             Edit
           </button>
           <button
+            type="button"
+            id="editor-mobile-preview-tab"
             onClick={() => setShowPreview(true)}
-            className={`flex-1 py-2 text-xs font-semibold transition-colors ${
+            className={`flex-1 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
               showPreview
                 ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/20'
                 : isDark ? 'text-neutral-400' : 'text-neutral-500'

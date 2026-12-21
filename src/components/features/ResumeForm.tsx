@@ -1,6 +1,5 @@
-import { useState, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { User, Briefcase, GraduationCap, FolderGit2, Sparkles, Award, Plus, GripVertical } from 'lucide-react';
+import { useState } from 'react';
+import { User, Briefcase, GraduationCap, FolderGit2, Sparkles, Award, GripVertical } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import PersonalInfoForm from './forms/PersonalInfoForm';
 import ExperienceForm from './forms/ExperienceForm';
@@ -38,14 +37,22 @@ const defaultSections: { id: SectionId; label: string; required?: boolean }[] = 
   { id: 'additional', label: 'Additional Sections' },
 ];
 
-const formMap: Record<SectionId, JSX.Element> = {
-  personal: <PersonalInfoForm />,
-  experience: <ExperienceForm />,
-  education: <EducationForm />,
-  projects: <ProjectsForm />,
-  skills: <SkillsForm />,
-  additional: <AdditionalSectionsForm />,
-};
+function renderSectionForm(id: SectionId) {
+  switch (id) {
+    case 'personal':
+      return <PersonalInfoForm />;
+    case 'experience':
+      return <ExperienceForm />;
+    case 'education':
+      return <EducationForm />;
+    case 'projects':
+      return <ProjectsForm />;
+    case 'skills':
+      return <SkillsForm />;
+    case 'additional':
+      return <AdditionalSectionsForm />;
+  }
+}
 
 export default function ResumeForm() {
   const { isDark } = useTheme();
@@ -58,7 +65,7 @@ export default function ResumeForm() {
     label: s.label,
     icon: getSectionIcon(s.id),
     required: s.required,
-    content: formMap[s.id],
+    content: renderSectionForm(s.id),
   }));
 
   if (useDragMode) {
@@ -70,8 +77,9 @@ export default function ResumeForm() {
             Drag to reorder sections
           </span>
           <button
+            type="button"
             onClick={() => setUseDragMode(false)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${isDark ? 'bg-gray-700 text-indigo-400 hover:bg-gray-600' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'}`}
+            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${isDark ? 'bg-gray-700 text-indigo-400 hover:bg-gray-600' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'}`}
           >
             Tab View
           </button>
@@ -103,12 +111,13 @@ export default function ResumeForm() {
           {sections.map(section => (
             <button
               key={section.id}
+              type="button"
               onClick={() => {
                 // Scroll to section
                 document.getElementById(`section-${section.id}`)?.scrollIntoView({ behavior: 'smooth' });
               }}
               className={`
-                px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex items-center gap-1.5
+                px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer
                 ${isDark ? 'text-gray-400 hover:text-gray-200 hover:bg-gray-700' : 'text-gray-600 hover:text-gray-900 hover:bg-white'}
               `}
             >
@@ -118,9 +127,10 @@ export default function ResumeForm() {
           ))}
         </div>
         <button
+          type="button"
           onClick={() => setUseDragMode(true)}
           title="Drag & drop editor"
-          className={`flex-shrink-0 p-1.5 rounded-lg transition-colors ml-1 ${isDark ? 'text-gray-400 hover:text-gray-200 hover:bg-gray-700' : 'text-gray-500 hover:text-indigo-600 hover:bg-indigo-50'}`}
+          className={`flex-shrink-0 p-1.5 rounded-lg transition-colors ml-1 cursor-pointer ${isDark ? 'text-gray-400 hover:text-gray-200 hover:bg-gray-700' : 'text-gray-500 hover:text-indigo-600 hover:bg-indigo-50'}`}
         >
           <GripVertical className="w-4 h-4" />
         </button>
@@ -139,7 +149,7 @@ export default function ResumeForm() {
                 )}
               </div>
               <div className={isDark ? 'bg-gray-900' : 'bg-white'}>
-                {formMap[section.id]}
+                {renderSectionForm(section.id)}
               </div>
             </div>
           ))}

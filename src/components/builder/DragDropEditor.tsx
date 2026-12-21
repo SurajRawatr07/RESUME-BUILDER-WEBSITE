@@ -156,4 +156,3 @@ export default function DragDropEditor({ sections, onReorder }: DragDropEditorPr
 
 // Utility components for inside sections
 export { Plus, Trash2 };
-export type { Section };

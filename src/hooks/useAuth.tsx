@@ -47,7 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setIsAuthenticated(false);
       }
-    } catch {
+    } catch (err) {
+      console.error("[Auth] Failed to restore session:", err);
       setUser(null);
       setIsAuthenticated(false);
     } finally {
@@ -175,8 +176,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.success && res.user) {
         setUser(res.user);
       }
-    } catch {
-      // Ignore refresh error
+    } catch (err) {
+      console.warn("[Auth] Failed to refresh user profile:", err);
     }
   };
 

@@ -167,10 +167,9 @@ const Header = ({
   return (
     <motion.header
       id="hero-01-header"
-      initial={shouldReduceMotion ? false : { opacity: 0, y: -32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.7, ease: "easeInOut" }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: -16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
       className={cn(
         "inset-x-0 z-50 px-3 sm:px-4 flex items-center justify-center sticky top-0 h-20",
         className

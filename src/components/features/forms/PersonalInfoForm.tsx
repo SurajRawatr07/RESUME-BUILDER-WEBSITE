@@ -17,25 +17,25 @@ export default function PersonalInfoForm() {
       <div className="space-y-3">
         <div>
           <Label htmlFor="fullName" className={labelClass}>Full Name *</Label>
-          <Input id="fullName" value={resumeData.fullName} onChange={e => setResumeData({ fullName: e.target.value })} placeholder="Alex Morgan" className={inputClass} />
+          <Input id="fullName" value={resumeData.fullName || ''} onChange={e => setResumeData({ fullName: e.target.value })} placeholder="Alex Morgan" className={inputClass} />
         </div>
         <div>
           <Label htmlFor="jobTitle" className={labelClass}>Job Title *</Label>
-          <Input id="jobTitle" value={resumeData.jobTitle} onChange={e => setResumeData({ jobTitle: e.target.value })} placeholder="Senior Software Engineer" className={inputClass} />
+          <Input id="jobTitle" value={resumeData.jobTitle || ''} onChange={e => setResumeData({ jobTitle: e.target.value })} placeholder="Senior Software Engineer" className={inputClass} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="email" className={labelClass}>Email *</Label>
-            <Input id="email" type="email" value={resumeData.email} onChange={e => setResumeData({ email: e.target.value })} placeholder="john@email.com" className={inputClass} />
+            <Input id="email" type="email" value={resumeData.email || ''} onChange={e => setResumeData({ email: e.target.value })} placeholder="john@email.com" className={inputClass} />
           </div>
           <div>
             <Label htmlFor="phone" className={labelClass}>Phone *</Label>
-            <Input id="phone" type="tel" value={resumeData.phone} onChange={e => setResumeData({ phone: e.target.value })} placeholder="+1 (555) 123-4567" className={inputClass} />
+            <Input id="phone" type="tel" value={resumeData.phone || ''} onChange={e => setResumeData({ phone: e.target.value })} placeholder="+1 (555) 123-4567" className={inputClass} />
           </div>
         </div>
         <div>
           <Label htmlFor="location" className={labelClass}>Location *</Label>
-          <Input id="location" value={resumeData.location} onChange={e => setResumeData({ location: e.target.value })} placeholder="San Francisco, CA" className={inputClass} />
+          <Input id="location" value={resumeData.location || ''} onChange={e => setResumeData({ location: e.target.value })} placeholder="San Francisco, CA" className={inputClass} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
@@ -57,12 +57,12 @@ export default function PersonalInfoForm() {
         </div>
         <div>
           <Label htmlFor="aboutMe" className={labelClass}>About Me</Label>
-          <Textarea id="aboutMe" value={resumeData.aboutMe} onChange={e => setResumeData({ aboutMe: e.target.value })} placeholder="Brief introduction about yourself" rows={2} className={inputClass} />
+          <Textarea id="aboutMe" value={resumeData.aboutMe || ''} onChange={e => setResumeData({ aboutMe: e.target.value })} placeholder="Brief introduction about yourself" rows={2} className={inputClass} />
           <p className={hintClass}>Short tagline displayed in some templates</p>
         </div>
         <div>
           <Label htmlFor="summary" className={labelClass}>Professional Summary *</Label>
-          <Textarea id="summary" value={resumeData.summary} onChange={e => setResumeData({ summary: e.target.value })} placeholder="Compelling summary of your professional background and achievements" rows={4} className={inputClass} />
+          <Textarea id="summary" value={resumeData.summary || ''} onChange={e => setResumeData({ summary: e.target.value })} placeholder="Compelling summary of your professional background and achievements" rows={4} className={inputClass} />
           <p className={hintClass}>2-3 sentences highlighting your key strengths</p>
         </div>
       </div>

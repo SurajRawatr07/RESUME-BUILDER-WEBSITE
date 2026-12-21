@@ -55,6 +55,7 @@ export default function CreateResumeModal({
   const [customBaseTemplate, setCustomBaseTemplate] = useState<TemplateType>(defaultTemplate);
   const [selectedSavedTemplateId, setSelectedSavedTemplateId] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const savedCustomTemplates: SavedCustomTemplate[] = useMemo(() => {
     if (!isOpen) return [];
@@ -71,6 +72,7 @@ export default function CreateResumeModal({
       setCustomStartOption("blank");
       setSelectedSavedTemplateId("");
       setTitle("");
+      setSubmitError(null);
     }
   }, [isOpen, initialTemplate, initialMode]);
 
@@ -89,6 +91,7 @@ export default function CreateResumeModal({
     e.preventDefault();
     if (isSubmitting) return;
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
       if (mode === "professional" || !onCreateCustom) {
@@ -129,6 +132,12 @@ export default function CreateResumeModal({
         const finalTitle = title.trim() || "Custom Resume";
         await onCreateCustom(finalTitle, createBlankCustomDocument(finalTitle));
       }
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create your resume right now. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -172,6 +181,14 @@ export default function CreateResumeModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+            {submitError && (
+              <div
+                role="alert"
+                className="px-4 py-3 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-xs sm:text-sm text-red-700 dark:text-red-300"
+              >
+                {submitError}
+              </div>
+            )}
             {/* Creation Mode Switcher: Professional Templates vs Custom Template (NEW) */}
             {onCreateCustom && (
               <div

@@ -7,6 +7,14 @@ function getStorageKey(userId: string): string {
   return `${CUSTOM_TEMPLATES_PREFIX}${userId || 'local'}`;
 }
 
+function safeWrite(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn(`[customDesignerStorage] Failed to persist ${key}:`, err);
+  }
+}
+
 export const customTemplateStorage = {
   getAll(userId: string): SavedCustomTemplate[] {
     try {
@@ -17,7 +25,8 @@ export const customTemplateStorage = {
       return [...parsed].sort(
         (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
       );
-    } catch {
+    } catch (err) {
+      console.warn('[customDesignerStorage] Failed to read saved templates:', err);
       return [];
     }
   },
@@ -46,7 +55,7 @@ export const customTemplateStorage = {
     };
 
     const next = [record, ...existing];
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(next));
+    safeWrite(getStorageKey(userId), next);
     return record;
   },
 
@@ -66,7 +75,7 @@ export const customTemplateStorage = {
           }
         : tpl
     );
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(next));
+    safeWrite(getStorageKey(userId), next);
     return next;
   },
 
@@ -84,14 +93,14 @@ export const customTemplateStorage = {
       updatedAt: now,
     };
     const next = [copy, ...existing];
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(next));
+    safeWrite(getStorageKey(userId), next);
     return copy;
   },
 
   deleteTemplate(userId: string, templateId: string): SavedCustomTemplate[] {
     const existing = this.getAll(userId);
     const next = existing.filter((t) => t.id !== templateId);
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(next));
+    safeWrite(getStorageKey(userId), next);
     return next;
   },
 };

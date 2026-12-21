@@ -131,12 +131,7 @@ function getCurrentUser(): UserProfile | null {
       return null;
     }
     const parsed = JSON.parse(raw) as StoredUser;
-    if (
-      parsed &&
-      (parsed.id === 'usr-demo-1' ||
-        parsed.email === 'alex@example.com' ||
-        parsed.name === 'Suraj Rawat')
-    ) {
+    if (parsed && parsed.id === 'usr-demo-1') {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
       return null;
     }
@@ -219,8 +214,9 @@ function syncUserResumeStats(userId: string, resumes: ApiResume[]): void {
 }
 
 function buildStarterResumeData(template: TemplateType, user: UserProfile | null): ResumeData {
-  const base = getDemoDataForTemplate(template) || BASE_DEMO_DATA;
-  if (!user) return { ...base };
+  const rawBase = getDemoDataForTemplate(template) || BASE_DEMO_DATA;
+  const base: ResumeData = JSON.parse(JSON.stringify(rawBase));
+  if (!user) return base;
 
   return {
     ...base,
@@ -534,7 +530,9 @@ class ApiClient {
       const resumes = getUserResumes(userId);
       const template = (data.selectedTemplate as TemplateType) || 'frontend';
       const resumeId = generateId('res');
-      const freshResumeData = data.resumeData || buildStarterResumeData(template, user);
+      const freshResumeData: ResumeData = data.resumeData
+        ? JSON.parse(JSON.stringify(data.resumeData))
+        : buildStarterResumeData(template, user);
 
       const now = new Date().toISOString();
       const newResume: ApiResume = {

@@ -16,7 +16,7 @@ export const AnimatedTemplateSwitchIcon: React.FC<AnimatedIconProps> = ({
 
   const transition = {
     duration: 0.65,
-    ease: [0.25, 1, 0.5, 1],
+    ease: [0.25, 1, 0.5, 1] as const,
   };
 
   return (
@@ -93,7 +93,7 @@ export const AnimatedTemplateSwitchIcon: React.FC<AnimatedIconProps> = ({
             : { rotate: 0 }
         }
         style={{ originX: '12px', originY: '12px' }}
-        transition={{ duration: 0.75, ease: [0.25, 1, 0.5, 1] }}
+        transition={{ duration: 0.75, ease: [0.25, 1, 0.5, 1] as const }}
       >
         {/* Top/Right Cycle Arc */}
         <motion.path

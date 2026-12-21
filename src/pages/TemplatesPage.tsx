@@ -113,20 +113,22 @@ export default function TemplatesPage() {
 
   const handleCreateResume = async (title: string, template: TemplateType) => {
     const created = await createNewResume(title, template);
-    if (created) {
-      setShowCreateModal(false);
-      await refreshUser();
-      navigate(`/editor/${created._id}`);
+    if (!created) {
+      throw new Error("Could not create your resume. Please refresh or sign in again.");
     }
+    setShowCreateModal(false);
+    await refreshUser();
+    navigate(`/editor/${created._id}`);
   };
 
   const handleCreateCustomResume = async (title: string, customDocument: CustomDocument) => {
     const created = await createCustomResume(title, customDocument);
-    if (created) {
-      setShowCreateModal(false);
-      await refreshUser();
-      navigate(`/designer/${created._id}`);
+    if (!created) {
+      throw new Error("Could not create your custom resume. Please refresh or sign in again.");
     }
+    setShowCreateModal(false);
+    await refreshUser();
+    navigate(`/designer/${created._id}`);
   };
 
   const handleUseSavedCustomTemplate = async (tpl: SavedCustomTemplate) => {

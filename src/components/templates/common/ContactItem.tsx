@@ -20,7 +20,7 @@ export const ContactItem: React.FC<ContactItemProps> = ({
 }) => {
   if (!value || !value.trim()) return null;
 
-  const label = formatContactLabel(type, value);
+  const label = type !== 'location' ? formatContactLabel(type, value) : value;
   const href = type !== 'location' ? getContactHref(type, value) : undefined;
   const mergedIconClass = cn('w-3 h-3 shrink-0', iconClassName);
   const mergedBaseClass = cn(

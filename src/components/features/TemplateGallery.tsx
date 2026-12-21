@@ -94,6 +94,7 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
                   className="h-full"
                 >
                   <div
+                    data-template-id={template.id}
                     className={`group h-full rounded-xl overflow-hidden border transition-all duration-300 flex flex-col ${
                       isSelected
                         ? 'border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
@@ -104,22 +105,32 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
                   >
                 {/* Visual Mini Preview Container */}
                 <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Preview ${template.name} template`}
                   className="relative p-4 bg-gray-50/70 dark:bg-[#111111] flex justify-center items-center cursor-pointer overflow-hidden border-b border-black/[0.08] dark:border-white/[0.09]"
                   onClick={() => setPreviewingTemplate(template)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPreviewingTemplate(template);
+                    }
+                  }}
                 >
                   {/* Miniature Overleaf LaTeX preview */}
-                  <div className="w-full max-w-[220px] shadow-xs group-hover:shadow-md transition-shadow duration-200">
+                  <div className="w-full max-w-[220px] shadow-xs group-hover:shadow-md transition-shadow duration-200 pointer-events-none">
                     <TemplateMiniPreview template={template} />
                   </div>
 
                   {/* Hover Overlay with Quick Preview */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 backdrop-blur-[1px]">
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setPreviewingTemplate(template);
                       }}
-                      className="px-3 py-1.5 bg-white text-gray-900 text-xs font-semibold rounded-lg shadow-md hover:bg-gray-100 flex items-center gap-1.5 transition-all"
+                      className="px-3 py-1.5 bg-white text-gray-900 text-xs font-semibold rounded-lg shadow-md hover:bg-gray-100 flex items-center gap-1.5 transition-all cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5 text-indigo-600" />
                       <span>Preview</span>
@@ -128,7 +139,7 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
 
                   {/* Selected Indicator Ribbon */}
                   {isSelected && (
-                    <div className="absolute top-3 right-3 w-6 h-6 bg-indigo-600 rounded-full flex items-center justify-center shadow-xs z-10">
+                    <div className="absolute top-3 right-3 w-6 h-6 bg-indigo-600 rounded-full flex items-center justify-center shadow-xs z-10 pointer-events-none">
                       <Check className="w-3.5 h-3.5 text-white" />
                     </div>
                   )}
@@ -136,7 +147,10 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
 
                 {/* Simple Template Card (Requirement 7: Name, Role, Actions) */}
                 <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                  <div>
+                  <div
+                    className="cursor-pointer"
+                    onClick={() => setPreviewingTemplate(template)}
+                  >
                     <h3
                       className={`font-bold text-base leading-tight ${
                         isDark ? 'text-white' : 'text-gray-900'
@@ -150,12 +164,16 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
                   </div>
 
                   {/* Action Buttons: Preview and Use This Template */}
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2 pt-1 relative z-10">
                     <Button
+                      type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setPreviewingTemplate(template)}
-                      className={`text-xs h-9 rounded-lg font-medium ${
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewingTemplate(template);
+                      }}
+                      className={`text-xs h-9 rounded-lg font-medium cursor-pointer ${
                         isDark
                           ? 'border-gray-800 hover:bg-gray-800 text-gray-300'
                           : 'border-gray-300 hover:bg-gray-50 text-gray-700'
@@ -167,22 +185,20 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
 
                     <GlowingShadow variant="button" rounded="rounded-lg">
                       <Button
+                        type="button"
                         size="sm"
-                        onClick={() => handleSelect(template.id)}
-                        className={`w-full text-xs h-9 rounded-lg font-semibold transition-all ${
+                        data-use-template={template.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelect(template.id);
+                        }}
+                        className={`w-full text-xs h-9 rounded-lg font-semibold transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                             : 'bg-gray-900 hover:bg-indigo-600 text-white dark:bg-indigo-600 dark:hover:bg-indigo-700'
                         }`}
                       >
-                        {isSelected ? (
-                          <span className="flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" />
-                            Selected
-                          </span>
-                        ) : (
-                          'Use This Template'
-                        )}
+                        Use This Template
                       </Button>
                     </GlowingShadow>
                   </div>

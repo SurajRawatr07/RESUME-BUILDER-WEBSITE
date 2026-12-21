@@ -89,9 +89,10 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             {/* Zoom Controls */}
             <div className="hidden sm:flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 shadow-xs">
               <button
+                type="button"
                 onClick={handleZoomOut}
                 disabled={zoom <= 60}
-                className="p-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-sm disabled:opacity-40"
+                className="p-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-sm disabled:opacity-40 cursor-pointer"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -100,16 +101,18 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 {zoom}%
               </span>
               <button
+                type="button"
                 onClick={handleZoomIn}
                 disabled={zoom >= 140}
-                className="p-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-sm disabled:opacity-40"
+                className="p-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-sm disabled:opacity-40 cursor-pointer"
                 title="Zoom In"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={handleResetZoom}
-                className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-sm"
+                className="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-sm cursor-pointer"
                 title="Reset Zoom"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -118,11 +121,13 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
 
             {/* Select Button */}
             <button
+              type="button"
+              id="preview-modal-use-template-btn"
               onClick={() => {
                 onSelect(template.id);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>Use This Template</span>

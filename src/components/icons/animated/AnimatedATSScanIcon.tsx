@@ -16,7 +16,7 @@ export const AnimatedATSScanIcon: React.FC<AnimatedIconProps> = ({
 
   const transition = {
     duration: 0.65,
-    ease: [0.25, 1, 0.5, 1],
+    ease: [0.25, 1, 0.5, 1] as const,
   };
 
   return (
@@ -106,7 +106,7 @@ export const AnimatedATSScanIcon: React.FC<AnimatedIconProps> = ({
               }
             : { y: 0, opacity: 0.5 }
         }
-        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
+        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] as const }}
       />
 
       {/* Verification Check Badge Circle */}

@@ -16,7 +16,7 @@ export const AnimatedCustomizeResumeIcon: React.FC<AnimatedIconProps> = ({
 
   const transition = {
     duration: 0.65,
-    ease: [0.25, 1, 0.5, 1],
+    ease: [0.25, 1, 0.5, 1] as const,
   };
 
   return (
@@ -59,7 +59,7 @@ export const AnimatedCustomizeResumeIcon: React.FC<AnimatedIconProps> = ({
               }
             : { cx: 9, pathLength: 1 }
         }
-        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1], delay: 0.1 }}
+        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] as const, delay: 0.1 }}
       />
 
       {/* Middle Slider Track */}
@@ -89,7 +89,7 @@ export const AnimatedCustomizeResumeIcon: React.FC<AnimatedIconProps> = ({
               }
             : { cx: 16, pathLength: 1 }
         }
-        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1], delay: 0.2 }}
+        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] as const, delay: 0.2 }}
       />
 
       {/* Bottom Slider Track */}
@@ -119,7 +119,7 @@ export const AnimatedCustomizeResumeIcon: React.FC<AnimatedIconProps> = ({
               }
             : { cx: 10, pathLength: 1 }
         }
-        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1], delay: 0.28 }}
+        transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] as const, delay: 0.28 }}
       />
     </svg>
   );
