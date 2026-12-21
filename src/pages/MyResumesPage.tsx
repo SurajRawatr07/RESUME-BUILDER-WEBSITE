@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useResumeStore } from "@/stores/resumeStore";
 import { ApiResume } from "@/lib/api";
 import { TemplateType } from "@/types/resume";
+import { CustomDocument } from "@/types/customDesigner";
 import { getTemplateById } from "@/components/templates/registry";
 import AuthenticatedNavbar from "@/components/layout/AuthenticatedNavbar";
 import ResumeCard from "@/components/features/ResumeCard";
@@ -21,6 +22,7 @@ export default function MyResumesPage() {
     fetchUserResumes,
     selectResumeToEdit,
     createNewResume,
+    createCustomResume,
     renameResume,
     duplicateResume,
     deleteResume,
@@ -39,8 +41,10 @@ export default function MyResumesPage() {
     const list = savedResumes.filter((resume) => {
       if (!query) return true;
       const tpl = getTemplateById(resume.selectedTemplate);
+      const isCustom = resume.editorMode === "custom";
       return (
         resume.title.toLowerCase().includes(query) ||
+        (isCustom && "custom design".includes(query)) ||
         tpl.name.toLowerCase().includes(query) ||
         tpl.category.toLowerCase().includes(query)
       );
@@ -58,6 +62,10 @@ export default function MyResumesPage() {
   }, [savedResumes, searchQuery, sortBy]);
 
   const handleOpenEditor = (resume: ApiResume) => {
+    if (resume.editorMode === "custom") {
+      navigate(`/designer/${resume._id}`);
+      return;
+    }
     selectResumeToEdit(resume);
     navigate(`/editor/${resume._id}`);
   };
@@ -68,6 +76,15 @@ export default function MyResumesPage() {
       setShowCreateModal(false);
       await refreshUser();
       navigate(`/editor/${created._id}`);
+    }
+  };
+
+  const handleCreateCustomResume = async (title: string, customDocument: CustomDocument) => {
+    const created = await createCustomResume(title, customDocument);
+    if (created) {
+      setShowCreateModal(false);
+      await refreshUser();
+      navigate(`/designer/${created._id}`);
     }
   };
 
@@ -210,6 +227,7 @@ export default function MyResumesPage() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onCreate={handleCreateResume}
+        onCreateCustom={handleCreateCustomResume}
       />
     </div>
   );

@@ -180,6 +180,16 @@
     margin: 0 !important;
     padding: 0 !important;
   }
+  .custom-designer-print-sheet {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .custom-designer-print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
   #resume-preview-content h2,
   .resume-preview h2 {
     break-after: avoid;

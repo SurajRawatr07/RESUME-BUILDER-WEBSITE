@@ -6,15 +6,17 @@ import {
   ArrowRight,
   Loader2,
   LayoutTemplate,
+  PenTool,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useResumeStore } from "@/stores/resumeStore";
 import { ApiResume } from "@/lib/api";
 import { TemplateType } from "@/types/resume";
+import { CustomDocument } from "@/types/customDesigner";
 import { TEMPLATES } from "@/components/templates/registry";
 import AuthenticatedNavbar from "@/components/layout/AuthenticatedNavbar";
 import ResumeCard from "@/components/features/ResumeCard";
-import CreateResumeModal from "@/components/features/CreateResumeModal";
+import CreateResumeModal, { CreationMode } from "@/components/features/CreateResumeModal";
 
 function formatShortDate(dateStr?: string): string {
   if (!dateStr) return "No edits yet";
@@ -40,18 +42,29 @@ export default function DashboardPage() {
     fetchUserResumes,
     selectResumeToEdit,
     createNewResume,
+    createCustomResume,
     renameResume,
     duplicateResume,
     deleteResume,
   } = useResumeStore();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createModalMode, setCreateModalMode] = useState<CreationMode>("professional");
 
   useEffect(() => {
     fetchUserResumes();
   }, [fetchUserResumes]);
 
+  const openCreateModal = (mode: CreationMode = "professional") => {
+    setCreateModalMode(mode);
+    setShowCreateModal(true);
+  };
+
   const handleOpenEditor = (resume: ApiResume) => {
+    if (resume.editorMode === "custom") {
+      navigate(`/designer/${resume._id}`);
+      return;
+    }
     selectResumeToEdit(resume);
     navigate(`/editor/${resume._id}`);
   };
@@ -62,6 +75,15 @@ export default function DashboardPage() {
       setShowCreateModal(false);
       await refreshUser();
       navigate(`/editor/${created._id}`);
+    }
+  };
+
+  const handleCreateCustomResume = async (title: string, customDocument: CustomDocument) => {
+    const created = await createCustomResume(title, customDocument);
+    if (created) {
+      setShowCreateModal(false);
+      await refreshUser();
+      navigate(`/designer/${created._id}`);
     }
   };
 
@@ -88,7 +110,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-[#111111] text-slate-900 dark:text-white">
-      <AuthenticatedNavbar onCreateResume={() => setShowCreateModal(true)} />
+      <AuthenticatedNavbar onCreateResume={() => openCreateModal("professional")} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         {/* Welcome Header */}
@@ -113,8 +135,18 @@ export default function DashboardPage() {
 
             <button
               type="button"
+              id="dashboard-custom-designer-btn"
+              onClick={() => openCreateModal("custom")}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <PenTool className="w-4 h-4" />
+              <span>Custom Designer</span>
+            </button>
+
+            <button
+              type="button"
               id="dashboard-create-resume-btn"
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => openCreateModal("professional")}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -246,7 +278,9 @@ export default function DashboardPage() {
       <CreateResumeModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
+        initialMode={createModalMode}
         onCreate={handleCreateResume}
+        onCreateCustom={handleCreateCustomResume}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { ResumeData, TemplateType, normalizeTemplateId } from '../types/resume';
+import { CustomDocument } from '../types/customDesigner';
 import { BASE_DEMO_DATA } from '@/data/demoResumeData';
 import { api, ApiResume } from '@/lib/api';
 
@@ -26,6 +27,7 @@ interface ResumeStore {
   selectResumeToEdit: (resume: ApiResume) => void;
   loadResumeById: (id: string) => Promise<boolean>;
   createNewResume: (title?: string, template?: TemplateType) => Promise<ApiResume | null>;
+  createCustomResume: (title: string, customDocument: CustomDocument) => Promise<ApiResume | null>;
   saveCurrentResume: () => Promise<boolean>;
   renameResume: (id: string, newTitle: string) => Promise<boolean>;
   duplicateResume: (id: string) => Promise<ApiResume | null>;
@@ -184,6 +186,7 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       const res = await api.resumes.create({
         title,
         selectedTemplate: template,
+        editorMode: 'template',
       });
 
       if (res.success && res.resume) {
@@ -201,6 +204,38 @@ export const useResumeStore = create<ResumeStore>()((set, get) => ({
       return null;
     } catch (err) {
       console.error('[Store] Failed to create resume:', err);
+      return null;
+    } finally {
+      set({ isSaving: false });
+    }
+  },
+
+  createCustomResume: async (title: string, customDocument: CustomDocument) => {
+    clearAutoSaveTimer();
+    set({ isSaving: true });
+    try {
+      const cleanTitle = title.trim() || customDocument.title || 'Custom Resume';
+      const docWithTitle: CustomDocument = {
+        ...customDocument,
+        title: cleanTitle,
+      };
+      const res = await api.resumes.create({
+        title: cleanTitle,
+        selectedTemplate: 'frontend',
+        editorMode: 'custom',
+        customDocument: docWithTitle,
+      });
+
+      if (res.success && res.resume) {
+        set((state) => ({
+          savedResumes: [res.resume, ...state.savedResumes],
+          lastSavedAt: res.resume.updatedAt,
+        }));
+        return res.resume;
+      }
+      return null;
+    } catch (err) {
+      console.error('[Store] Failed to create custom resume:', err);
       return null;
     } finally {
       set({ isSaving: false });

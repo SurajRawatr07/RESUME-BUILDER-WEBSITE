@@ -12,6 +12,7 @@ import {
 import { ApiResume } from "@/lib/api";
 import { getTemplateById } from "@/components/templates/registry";
 import { TemplateMiniPreview } from "@/components/features/TemplateMiniPreview";
+import CustomDocumentMiniPreview from "@/components/designer/CustomDocumentMiniPreview";
 
 interface ResumeCardProps {
   resume: ApiResume;
@@ -48,6 +49,7 @@ export default function ResumeCard({
   onDuplicate,
   onDelete,
 }: ResumeCardProps) {
+  const isCustom = resume.editorMode === "custom" && Boolean(resume.customDocument);
   const templateDef = getTemplateById(resume.selectedTemplate);
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftTitle, setDraftTitle] = useState(resume.title);
@@ -101,11 +103,15 @@ export default function ResumeCard({
         <button
           type="button"
           onClick={() => onEdit(resume)}
-          aria-label={`Open ${resume.title} in resume editor`}
+          aria-label={`Open ${resume.title} in ${isCustom ? "custom designer" : "resume editor"}`}
           className="relative w-full bg-slate-50 dark:bg-[#121212] border-b border-slate-200 dark:border-neutral-800 p-4 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
         >
           <div className="w-full max-w-[175px] shadow-xs group-hover:shadow-md transition-shadow duration-200">
-            <TemplateMiniPreview template={templateDef} liveData={resume.resumeData} />
+            {isCustom && resume.customDocument ? (
+              <CustomDocumentMiniPreview document={resume.customDocument} />
+            ) : (
+              <TemplateMiniPreview template={templateDef} liveData={resume.resumeData} />
+            )}
           </div>
         </button>
 
@@ -150,7 +156,8 @@ export default function ResumeCard({
             )}
 
             <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1 tabular-nums truncate">
-              {templateDef.name} &middot; Updated {formatUpdatedDate(resume.updatedAt)}
+              {isCustom ? "Custom Design" : templateDef.name} &middot; Updated{" "}
+              {formatUpdatedDate(resume.updatedAt)}
             </p>
           </div>
 

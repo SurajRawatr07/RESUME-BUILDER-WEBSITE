@@ -19,6 +19,7 @@ import DashboardPage from './pages/DashboardPage';
 import MyResumesPage from './pages/MyResumesPage';
 import TemplatesPage from './pages/TemplatesPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import CustomDesignerPage from './pages/CustomDesignerPage';
 import FloatingPathsBackground from './components/ui/floating-paths-background';
 import { useResumeStore } from './stores/resumeStore';
 import { TemplateType } from './types/resume';
@@ -212,6 +213,24 @@ function AppRoutes() {
                     onBack={() => navigate('/dashboard')}
                     onNavigateToProfile={() => navigate('/profile')}
                   />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/designer"
+              element={
+                <ProtectedRoute>
+                  <CustomDesignerPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/designer/:resumeId"
+              element={
+                <ProtectedRoute>
+                  <CustomDesignerPage />
                 </ProtectedRoute>
               }
             />

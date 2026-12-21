@@ -1,5 +1,6 @@
 import CryptoJS from 'crypto-js';
 import { ResumeData, TemplateType } from '@/types/resume';
+import { CustomDocument } from '@/types/customDesigner';
 import { calculateATSScore } from './atsEngine';
 import { BASE_DEMO_DATA, getDemoDataForTemplate } from '@/data/demoResumeData';
 
@@ -38,6 +39,8 @@ export interface ApiResume {
     status: string;
   };
   resumeData: ResumeData;
+  editorMode?: 'template' | 'custom';
+  customDocument?: CustomDocument;
   createdAt: string;
   updatedAt: string;
 }
@@ -519,6 +522,8 @@ class ApiClient {
       selectedTemplate?: string;
       atsScore?: number;
       resumeData?: ResumeData;
+      editorMode?: 'template' | 'custom';
+      customDocument?: CustomDocument;
     }) => {
       const user = getCurrentUser();
       if (!user || !user.id) {
@@ -540,6 +545,10 @@ class ApiClient {
         selectedTemplate: template,
         atsScore: data.atsScore,
         resumeData: freshResumeData,
+        editorMode: data.editorMode || 'template',
+        customDocument: data.customDocument
+          ? JSON.parse(JSON.stringify(data.customDocument))
+          : undefined,
         createdAt: now,
         updatedAt: now,
       };
@@ -562,6 +571,8 @@ class ApiClient {
         selectedTemplate?: string;
         atsScore?: number;
         resumeData?: ResumeData;
+        editorMode?: 'template' | 'custom';
+        customDocument?: CustomDocument;
       }
     ) => {
       const user = getCurrentUser();
@@ -584,12 +595,22 @@ class ApiClient {
           ? data.title.trim()
           : existing.title;
 
+      const updatedCustomDocument =
+        data.customDocument !== undefined
+          ? JSON.parse(JSON.stringify(data.customDocument))
+          : existing.customDocument;
+      if (updatedCustomDocument && nextTitle) {
+        updatedCustomDocument.title = nextTitle;
+      }
+
       const updatedResume: ApiResume = {
         ...existing,
         title: nextTitle,
         selectedTemplate: (data.selectedTemplate as TemplateType) || existing.selectedTemplate,
         atsScore,
         resumeData,
+        editorMode: data.editorMode || existing.editorMode || 'template',
+        customDocument: updatedCustomDocument,
         updatedAt: new Date().toISOString(),
       };
 
@@ -623,12 +644,25 @@ class ApiClient {
 
       const dupId = generateId('res');
       const now = new Date().toISOString();
+      const dupTitle = `${existing.title} (Copy)`;
+      const dupCustomDoc = existing.customDocument
+        ? {
+            ...JSON.parse(JSON.stringify(existing.customDocument)),
+            id: generateId('doc'),
+            title: dupTitle,
+            createdAt: now,
+            updatedAt: now,
+          }
+        : undefined;
+
       const duplicatedResume: ApiResume = {
         ...existing,
         _id: dupId,
         id: dupId,
-        title: `${existing.title} (Copy)`,
+        title: dupTitle,
         resumeData: JSON.parse(JSON.stringify(existing.resumeData)),
+        editorMode: existing.editorMode || 'template',
+        customDocument: dupCustomDoc,
         createdAt: now,
         updatedAt: now,
       };
