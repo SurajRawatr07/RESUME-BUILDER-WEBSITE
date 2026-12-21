@@ -10,7 +10,6 @@ import {
   FileText,
   User,
   Settings,
-  LayoutDashboard,
   LogOut,
 } from "lucide-react";
 import {
@@ -27,7 +26,7 @@ import {
   NavigationMenuList,
 } from "@/components/ui/navigation-menu";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import BrandWordmark from "@/components/ui/BrandWordmark";
 import CinematicThemeSwitcher from "@/components/ui/CinematicThemeSwitcher";
@@ -45,6 +44,7 @@ export interface HeaderProps {
   className?: string;
   onStartBuilding?: (templateId?: TemplateType) => void;
   onNavigateToLogin?: () => void;
+  onNavigateToSignup?: () => void;
   onNavigateToDashboard?: () => void;
   onNavigateToProfile?: () => void;
   onScrollTo?: (href: string) => void;
@@ -83,13 +83,32 @@ const Header = ({
   navigationData,
   className,
   onStartBuilding,
-  onNavigateToDashboard,
+  onNavigateToLogin,
+  onNavigateToSignup,
   onNavigateToProfile,
   onScrollTo,
 }: HeaderProps) => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
+
+  const handleGoLogin = () => {
+    setIsOpen(false);
+    if (onNavigateToLogin) {
+      onNavigateToLogin();
+    } else {
+      navigate("/login");
+    }
+  };
+
+  const handleGoSignup = () => {
+    setIsOpen(false);
+    if (onNavigateToSignup) {
+      onNavigateToSignup();
+    } else {
+      navigate("/signup");
+    }
+  };
 
   const [sticky, setSticky] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -214,38 +233,44 @@ const Header = ({
             <CinematicThemeSwitcher size="navbar" />
           </div>
 
-          {/* Desktop Auth & Primary Pill CTA */}
+          {/* Authenticated User Profile Avatar & Dropdown (visible on both desktop & mobile) */}
+          {isAuthenticated && (
+            <ProfileDropdown
+              onNavigateToProfile={onNavigateToProfile}
+              onNavigateToResumes={() => navigate("/resumes")}
+              onNavigateToSettings={() => navigate("/settings")}
+            />
+          )}
+
+          {/* Desktop Auth & Primary CTA */}
           <div className="hidden lg:flex items-center gap-2 shrink-0">
             {isAuthenticated ? (
-              <>
-                <ProfileDropdown
-                  onNavigateToProfile={onNavigateToProfile}
-                  onNavigateToDashboard={
-                    onNavigateToDashboard ||
-                    (() =>
-                      document
-                        .getElementById("home")
-                        ?.scrollIntoView({ behavior: "smooth" }))
-                  }
-                  onNavigateToEditor={onStartBuilding}
+              onStartBuilding && (
+                <HeaderActionPill
+                  id="desktop-nav-create-btn"
+                  label="Create Resume"
+                  onClick={() => onStartBuilding()}
                 />
-                {onStartBuilding && (
-                  <HeaderActionPill
-                    id="desktop-nav-create-btn"
-                    label="Create Resume"
-                    onClick={() => onStartBuilding()}
-                  />
-                )}
-              </>
+              )
             ) : (
               <>
-                {onStartBuilding && (
-                  <HeaderActionPill
-                    id="desktop-nav-create-btn"
-                    label="Create Resume"
-                    onClick={() => onStartBuilding()}
-                  />
-                )}
+                <Button
+                  id="desktop-nav-login-btn"
+                  type="button"
+                  variant="ghost"
+                  onClick={handleGoLogin}
+                  className="rounded-full h-10 px-4 text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+                >
+                  Login
+                </Button>
+                <Button
+                  id="desktop-nav-signup-btn"
+                  type="button"
+                  onClick={handleGoSignup}
+                  className="rounded-full h-10 px-5 text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  Sign Up
+                </Button>
               </>
             )}
           </div>
@@ -258,7 +283,7 @@ const Header = ({
                   id="mobile-menu-trigger"
                   type="button"
                   aria-label="Open menu"
-                  className="rounded-full border border-border p-2 block bg-background/80 hover:bg-muted transition-colors cursor-pointer"
+                  className="rounded-full border border-border p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center bg-background/80 hover:bg-muted transition-colors cursor-pointer"
                 >
                   <Menu width={18} height={18} aria-hidden="true" />
                 </button>
@@ -332,9 +357,9 @@ const Header = ({
 
                     {/* Mobile Auth / CTA Controls */}
                     {isAuthenticated && user ? (
-                      <div className="flex flex-col gap-2 pt-2 border-t border-border/60">
+                      <div className="flex flex-col gap-1.5 pt-3 border-t border-border/60">
                         <div className="py-2 flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-primary text-primary-foreground shrink-0">
+                          <div className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-primary text-primary-foreground shrink-0">
                             {user.avatar ? (
                               <img
                                 src={user.avatar}
@@ -343,7 +368,7 @@ const Header = ({
                                 referrerPolicy="no-referrer"
                               />
                             ) : (
-                              <span>{user.name?.charAt(0) || "U"}</span>
+                              <span>{getInitials(user.name)}</span>
                             )}
                           </div>
                           <div className="min-w-0">
@@ -357,43 +382,17 @@ const Header = ({
                         </div>
 
                         {onStartBuilding && (
-                          <HeaderActionPill
-                            id="mobile-nav-create-btn"
-                            label="Create Resume"
-                            onClick={() => {
-                              setIsOpen(false);
-                              onStartBuilding();
-                            }}
-                          />
+                          <div className="py-1">
+                            <HeaderActionPill
+                              id="mobile-nav-create-btn"
+                              label="Create Resume"
+                              onClick={() => {
+                                setIsOpen(false);
+                                onStartBuilding();
+                              }}
+                            />
+                          </div>
                         )}
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsOpen(false);
-                            if (onNavigateToDashboard) {
-                              onNavigateToDashboard();
-                            } else {
-                              navigate("/dashboard");
-                            }
-                          }}
-                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
-                        >
-                          <LayoutDashboard className="w-4 h-4" />
-                          <span>Dashboard</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsOpen(false);
-                            navigate("/resumes");
-                          }}
-                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
-                        >
-                          <FileText className="w-4 h-4" />
-                          <span>My Resumes</span>
-                        </button>
 
                         <button
                           type="button"
@@ -405,7 +404,7 @@ const Header = ({
                               navigate("/profile");
                             }
                           }}
-                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                          className="flex items-center gap-2.5 py-2.5 min-h-[44px] text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left cursor-pointer"
                         >
                           <User className="w-4 h-4" />
                           <span>My Profile</span>
@@ -415,9 +414,21 @@ const Header = ({
                           type="button"
                           onClick={() => {
                             setIsOpen(false);
+                            navigate("/resumes");
+                          }}
+                          className="flex items-center gap-2.5 py-2.5 min-h-[44px] text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4" />
+                          <span>My Resumes</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOpen(false);
                             navigate("/settings");
                           }}
-                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left"
+                          className="flex items-center gap-2.5 py-2.5 min-h-[44px] text-sm font-medium text-muted-foreground hover:text-foreground transition-colors text-left cursor-pointer"
                         >
                           <Settings className="w-4 h-4" />
                           <span>Account Settings</span>
@@ -428,26 +439,33 @@ const Header = ({
                           onClick={async () => {
                             setIsOpen(false);
                             await logout();
-                            navigate("/login", { replace: true });
+                            navigate("/", { replace: true });
                           }}
-                          className="flex items-center gap-2.5 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 transition-colors text-left"
+                          className="flex items-center gap-2.5 py-2.5 min-h-[44px] text-sm font-medium text-red-600 dark:text-red-400 transition-colors text-left cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
                           <span>Logout</span>
                         </button>
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-3 pt-2">
-                        {onStartBuilding && (
-                          <HeaderActionPill
-                            id="mobile-nav-create-btn"
-                            label="Create Resume"
-                            onClick={() => {
-                              setIsOpen(false);
-                              onStartBuilding();
-                            }}
-                          />
-                        )}
+                      <div className="flex flex-col gap-2.5 pt-3 border-t border-border/60">
+                        <Button
+                          id="mobile-nav-login-btn"
+                          type="button"
+                          variant="outline"
+                          onClick={handleGoLogin}
+                          className="w-full h-11 rounded-full text-sm font-semibold cursor-pointer"
+                        >
+                          Login
+                        </Button>
+                        <Button
+                          id="mobile-nav-signup-btn"
+                          type="button"
+                          onClick={handleGoSignup}
+                          className="w-full h-11 rounded-full text-sm font-semibold cursor-pointer"
+                        >
+                          Sign Up
+                        </Button>
                       </div>
                     )}
                   </div>

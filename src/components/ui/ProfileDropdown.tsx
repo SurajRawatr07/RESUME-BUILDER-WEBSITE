@@ -77,7 +77,7 @@ export default function ProfileDropdown({
   const handleLogout = async () => {
     setIsOpen(false);
     await logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (
@@ -159,14 +159,14 @@ export default function ProfileDropdown({
               </div>
             </div>
 
-            {/* Menu Items */}
+            {/* Menu Items: 1. My Profile, 2. My Resumes, 3. Account Settings */}
             <div className="p-1.5 space-y-0.5">
               <button
                 type="button"
                 role="menuitem"
                 id="menu-item-profile"
                 onClick={() => handleGo("/profile", onNavigateToProfile)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
               >
                 <User className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
                 <span>My Profile</span>
@@ -175,34 +175,34 @@ export default function ProfileDropdown({
               <button
                 type="button"
                 role="menuitem"
-                id="menu-item-settings"
-                onClick={() => handleGo("/settings", onNavigateToSettings)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
+                id="menu-item-my-resumes"
+                onClick={() => handleGo("/resumes", onNavigateToResumes)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
               >
-                <Settings className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
-                <span>Account Settings</span>
+                <FileText className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
+                <span>My Resumes</span>
               </button>
 
               <button
                 type="button"
                 role="menuitem"
-                id="menu-item-my-resumes"
-                onClick={() => handleGo("/resumes", onNavigateToResumes)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
+                id="menu-item-settings"
+                onClick={() => handleGo("/settings", onNavigateToSettings)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-medium text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-left cursor-pointer"
               >
-                <FileText className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
-                <span>My Resumes</span>
+                <Settings className="w-4 h-4 text-slate-500 dark:text-neutral-400 shrink-0" />
+                <span>Account Settings</span>
               </button>
             </div>
 
-            {/* Logout */}
+            {/* 4. Logout */}
             <div className="p-1.5 border-t border-slate-100 dark:border-neutral-800">
               <button
                 type="button"
                 role="menuitem"
                 id="menu-item-logout"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[40px] text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors text-left cursor-pointer"
+                className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors text-left cursor-pointer"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>Logout</span>

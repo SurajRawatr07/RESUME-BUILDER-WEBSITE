@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
   useNavigate,
+  useLocation,
 } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
@@ -15,15 +16,41 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LandingPage from './pages/LandingPage';
 import EditorPage from './pages/EditorPage';
 import ProfilePage from './pages/ProfilePage';
-import DashboardPage from './pages/DashboardPage';
 import MyResumesPage from './pages/MyResumesPage';
 import TemplatesPage from './pages/TemplatesPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import CustomDesignerPage from './pages/CustomDesignerPage';
+import CreateResumeModal from './components/features/CreateResumeModal';
 import FloatingPathsBackground from './components/ui/floating-paths-background';
 import { useResumeStore } from './stores/resumeStore';
-import { TemplateType } from './types/resume';
+import { TemplateType, normalizeTemplateId } from './types/resume';
+import { CustomDocument } from './types/customDesigner';
+import { getTemplateById } from './components/templates/registry';
+import { userPreferencesStorage } from './lib/storage';
 import ErrorBoundary from './components/common/ErrorBoundary';
+
+const PENDING_TEMPLATE_KEY = 'rc_pending_template';
+
+function readPendingTemplate(): TemplateType | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_TEMPLATE_KEY);
+    return raw ? normalizeTemplateId(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingTemplate(templateId: TemplateType | null) {
+  try {
+    if (templateId) {
+      sessionStorage.setItem(PENDING_TEMPLATE_KEY, templateId);
+    } else {
+      sessionStorage.removeItem(PENDING_TEMPLATE_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 function SessionLoader() {
   return (
@@ -38,9 +65,10 @@ function SessionLoader() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
   if (isLoading) return <SessionLoader />;
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   return <>{children}</>;
 }
@@ -49,24 +77,82 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) return <SessionLoader />;
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 }
 
 function AppRoutes() {
   const { isAuthenticated, refreshUser } = useAuth();
-  const { createNewResume } = useResumeStore();
+  const {
+    createNewResume,
+    createCustomResume,
+    selectedTemplate,
+    setSelectedTemplate,
+  } = useResumeStore();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [pendingTemplateId, setPendingTemplateId] = useState<TemplateType | null>(() =>
+    readPendingTemplate()
+  );
+  const [showHomeCreateModal, setShowHomeCreateModal] = useState(false);
+
+  // Restore any preserved pending template once user lands back on homepage authenticated
+  useEffect(() => {
+    if (isAuthenticated && location.pathname === '/' && pendingTemplateId) {
+      setSelectedTemplate(pendingTemplateId);
+      const timer = setTimeout(() => {
+        document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, location.pathname, pendingTemplateId, setSelectedTemplate]);
+
+  // Clear pending banner if user logs out
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowHomeCreateModal(false);
+    }
+  }, [isAuthenticated]);
+
+  const handleAuthSuccess = () => {
+    const preserved = readPendingTemplate();
+    if (preserved) {
+      setSelectedTemplate(preserved);
+      setPendingTemplateId(preserved);
+      navigate('/', { replace: true });
+      return;
+    }
+
+    const fromPath = (location.state as { from?: string } | null)?.from;
+    const allowedReturnPaths = ['/profile', '/resumes', '/settings', '/templates'];
+    if (fromPath && allowedReturnPaths.includes(fromPath)) {
+      navigate(fromPath, { replace: true });
+      return;
+    }
+
+    // Default: always return to the main homepage (never directly to Editor or a separate Dashboard)
+    navigate('/', { replace: true });
+  };
 
   const handleLandingStartBuilding = async (templateId?: TemplateType) => {
     if (!isAuthenticated) {
+      if (templateId) {
+        writePendingTemplate(templateId);
+        setPendingTemplateId(templateId);
+        userPreferencesStorage.setLastSelectedTemplate(templateId);
+      }
       navigate('/login');
       return;
     }
 
     if (templateId) {
-      const created = await createNewResume('Untitled Resume', templateId);
+      writePendingTemplate(null);
+      setPendingTemplateId(null);
+      userPreferencesStorage.setLastSelectedTemplate(templateId);
+      const tplDef = getTemplateById(templateId);
+      const created = await createNewResume(`${tplDef.name} Resume`, templateId);
       if (created) {
         await refreshUser();
         navigate(`/editor/${created._id}`);
@@ -74,7 +160,38 @@ function AppRoutes() {
       }
     }
 
-    navigate('/templates');
+    // User clicked general "Create Resume" button: open template picker modal so they choose a template first
+    setShowHomeCreateModal(true);
+  };
+
+  const handleHomeModalCreate = async (title: string, template: TemplateType) => {
+    writePendingTemplate(null);
+    setPendingTemplateId(null);
+    const created = await createNewResume(title, template);
+    if (created) {
+      setShowHomeCreateModal(false);
+      await refreshUser();
+      navigate(`/editor/${created._id}`);
+    }
+  };
+
+  const handleHomeModalCreateCustom = async (
+    title: string,
+    customDocument: CustomDocument
+  ) => {
+    writePendingTemplate(null);
+    setPendingTemplateId(null);
+    const created = await createCustomResume(title, customDocument);
+    if (created) {
+      setShowHomeCreateModal(false);
+      await refreshUser();
+      navigate(`/designer/${created._id}`);
+    }
+  };
+
+  const handleDismissPendingTemplate = () => {
+    writePendingTemplate(null);
+    setPendingTemplateId(null);
   };
 
   return (
@@ -86,35 +203,38 @@ function AppRoutes() {
       <div className="relative z-[1] min-h-screen">
         <ErrorBoundary
           fallbackTitle="Page Unavailable"
-          fallbackMessage="An issue occurred loading this section. You can return to the dashboard or homepage."
-          onReset={() => navigate(isAuthenticated ? '/dashboard' : '/')}
+          fallbackMessage="An issue occurred loading this section. You can return to the homepage."
+          onReset={() => navigate('/')}
         >
           <Routes>
-            {/* Public Landing Page */}
+            {/* Central Main Homepage (both logged-out and logged-in users) */}
             <Route
               path="/"
               element={
                 <LandingPage
                   onStartBuilding={handleLandingStartBuilding}
-                  onNavigateToDashboard={() =>
-                    navigate(isAuthenticated ? '/dashboard' : '/login')
-                  }
+                  onNavigateToDashboard={() => navigate('/')}
                   onNavigateToProfile={() =>
                     navigate(isAuthenticated ? '/profile' : '/login')
                   }
                   onNavigateToLogin={() => navigate('/login')}
+                  onNavigateToSignup={() => navigate('/signup')}
+                  pendingTemplateId={isAuthenticated ? pendingTemplateId : null}
+                  onDismissPendingTemplate={handleDismissPendingTemplate}
                 />
               }
             />
 
-            {/* Authentication Routes (Redirect to /dashboard on success) */}
+            {/* Authentication Routes (Return to main homepage '/' on success) */}
             <Route
               path="/login"
               element={
                 <PublicAuthRoute>
                   <LoginPage
-                    onLoginSuccess={() => navigate('/dashboard', { replace: true })}
-                    onNavigateToSignup={() => navigate('/signup')}
+                    onLoginSuccess={handleAuthSuccess}
+                    onNavigateToSignup={() =>
+                      navigate('/signup', { state: location.state })
+                    }
                     onNavigateToForgotPassword={() => navigate('/forgot-password')}
                     onBackToHome={() => navigate('/')}
                   />
@@ -127,8 +247,10 @@ function AppRoutes() {
               element={
                 <PublicAuthRoute>
                   <SignupPage
-                    onSignupSuccess={() => navigate('/dashboard', { replace: true })}
-                    onNavigateToLogin={() => navigate('/login')}
+                    onSignupSuccess={handleAuthSuccess}
+                    onNavigateToLogin={() =>
+                      navigate('/login', { state: location.state })
+                    }
                     onBackToHome={() => navigate('/')}
                   />
                 </PublicAuthRoute>
@@ -147,16 +269,10 @@ function AppRoutes() {
               }
             />
 
-            {/* Authenticated Workspace Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
+            {/* Legacy /dashboard route redirects to Main Homepage */}
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
 
+            {/* Protected Account & Resume Workspace Routes */}
             <Route
               path="/resumes"
               element={
@@ -198,7 +314,7 @@ function AppRoutes() {
               element={
                 <ProtectedRoute>
                   <EditorPage
-                    onBack={() => navigate('/dashboard')}
+                    onBack={() => navigate('/')}
                     onNavigateToProfile={() => navigate('/profile')}
                   />
                 </ProtectedRoute>
@@ -210,7 +326,7 @@ function AppRoutes() {
               element={
                 <ProtectedRoute>
                   <EditorPage
-                    onBack={() => navigate('/dashboard')}
+                    onBack={() => navigate('/')}
                     onNavigateToProfile={() => navigate('/profile')}
                   />
                 </ProtectedRoute>
@@ -235,16 +351,22 @@ function AppRoutes() {
               }
             />
 
-            {/* Catch-all fallback */}
-            <Route
-              path="*"
-              element={
-                <Navigate to={isAuthenticated ? '/dashboard' : '/'} replace />
-              }
-            />
+            {/* Catch-all fallback to Main Homepage */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ErrorBoundary>
       </div>
+
+      {/* Homepage Create Resume Modal (for authenticated users clicking general "Create Resume") */}
+      {isAuthenticated && (
+        <CreateResumeModal
+          isOpen={showHomeCreateModal}
+          onClose={() => setShowHomeCreateModal(false)}
+          initialTemplate={pendingTemplateId || selectedTemplate}
+          onCreate={handleHomeModalCreate}
+          onCreateCustom={handleHomeModalCreateCustom}
+        />
+      )}
     </div>
   );
 }

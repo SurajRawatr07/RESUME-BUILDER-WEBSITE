@@ -437,7 +437,7 @@ export default function CustomDesignerPage() {
   const handleBackToDashboard = async () => {
     await saveNow();
     await refreshUser();
-    navigate('/dashboard');
+    navigate('/');
   };
 
   const handleManualSave = async () => {
@@ -517,7 +517,7 @@ export default function CustomDesignerPage() {
             className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Dashboard</span>
+            <span className="hidden sm:inline">Home</span>
           </button>
 
           <input

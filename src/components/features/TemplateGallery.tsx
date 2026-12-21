@@ -16,7 +16,7 @@ import { TemplatePreviewModal } from './TemplatePreviewModal';
 import GlowingShadow from '@/components/ui/GlowingShadow';
 
 interface TemplateGalleryProps {
-  onSelectTemplate: () => void;
+  onSelectTemplate: (templateId: TemplateType) => void;
 }
 
 export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryProps) {
@@ -33,7 +33,7 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
 
   const handleSelect = (templateId: TemplateType) => {
     setSelectedTemplate(templateId);
-    onSelectTemplate();
+    onSelectTemplate(templateId);
   };
 
   return (
@@ -201,8 +201,10 @@ export default function TemplateGallery({ onSelectTemplate }: TemplateGalleryPro
         isOpen={!!previewingTemplate}
         onClose={() => setPreviewingTemplate(null)}
         onSelect={(templateId) => {
-          setSelectedTemplate(templateId as TemplateType);
-          onSelectTemplate();
+          const typedId = templateId as TemplateType;
+          setSelectedTemplate(typedId);
+          setPreviewingTemplate(null);
+          onSelectTemplate(typedId);
         }}
         resumeData={resumeData}
       />

@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Menu,
   X,
-  LayoutDashboard,
+  Home,
   FileText,
   LayoutTemplate,
   User,
@@ -21,9 +21,9 @@ interface AuthenticatedNavbarProps {
 }
 
 const NAV_ITEMS = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { label: "My Resumes", to: "/resumes", icon: FileText },
-  { label: "Templates", to: "/templates", icon: LayoutTemplate },
+  { label: "Home", to: "/", icon: Home, end: true },
+  { label: "My Resumes", to: "/resumes", icon: FileText, end: false },
+  { label: "Templates", to: "/templates", icon: LayoutTemplate, end: false },
 ];
 
 export default function AuthenticatedNavbar({
@@ -42,7 +42,7 @@ export default function AuthenticatedNavbar({
   const handleLogout = async () => {
     setMobileMenuOpen(false);
     await logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   const handleMobileCreate = () => {
@@ -61,8 +61,8 @@ export default function AuthenticatedNavbar({
         <div className="flex items-center gap-6 min-w-0">
           <BrandWordmark
             size="md"
-            onClick={() => navigate("/dashboard")}
-            ariaLabel="Resume Craft Dashboard"
+            onClick={() => navigate("/")}
+            ariaLabel="Resume Craft Home"
           />
 
           {/* Desktop Navigation Links */}
@@ -74,6 +74,7 @@ export default function AuthenticatedNavbar({
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
                   `px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                     isActive
@@ -135,6 +136,7 @@ export default function AuthenticatedNavbar({
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.end}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3 py-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors ${
                       isActive

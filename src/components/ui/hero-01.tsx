@@ -54,6 +54,7 @@ export const brandList: BrandList[] = [];
 export interface HeroOneProps {
   onStartBuilding?: (templateId?: TemplateType) => void;
   onNavigateToLogin?: () => void;
+  onNavigateToSignup?: () => void;
   onNavigateToDashboard?: () => void;
   onNavigateToProfile?: () => void;
   onScrollTo?: (href: string) => void;
@@ -64,6 +65,7 @@ export interface HeroOneProps {
 export function HeroOne({
   onStartBuilding,
   onNavigateToLogin,
+  onNavigateToSignup,
   onNavigateToDashboard,
   onNavigateToProfile,
   onScrollTo,
@@ -84,6 +86,7 @@ export function HeroOne({
         navigationData={customNavigationData || navigationData}
         onStartBuilding={onStartBuilding}
         onNavigateToLogin={onNavigateToLogin}
+        onNavigateToSignup={onNavigateToSignup}
         onNavigateToDashboard={onNavigateToDashboard}
         onNavigateToProfile={onNavigateToProfile}
         onScrollTo={onScrollTo}

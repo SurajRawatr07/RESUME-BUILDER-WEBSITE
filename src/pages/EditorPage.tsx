@@ -167,11 +167,11 @@ export default function EditorPage({ onBack }: EditorPageProps) {
               variant="ghost"
               size="sm"
               onClick={handleBackToDashboard}
-              aria-label="Back to Dashboard"
+              aria-label="Back to Home"
               className={`rounded-xl transition-colors shrink-0 ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-indigo-50 hover:text-indigo-600'}`}
             >
               <ArrowLeft className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">Dashboard</span>
+              <span className="hidden sm:inline">Home</span>
             </Button>
             <div className="flex items-center gap-2 min-w-0">
               <BrandWordmark

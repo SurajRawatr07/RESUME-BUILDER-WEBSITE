@@ -20,12 +20,16 @@ import {
   DisclosurePanel,
 } from '@/components/ui/DisclosureGroup';
 import { TemplateType } from '@/types/resume';
+import { getTemplateById } from '@/components/templates/registry';
 
 interface LandingPageProps {
   onStartBuilding: (templateId?: TemplateType) => void;
   onNavigateToDashboard?: () => void;
   onNavigateToProfile?: () => void;
   onNavigateToLogin?: () => void;
+  onNavigateToSignup?: () => void;
+  pendingTemplateId?: TemplateType | null;
+  onDismissPendingTemplate?: () => void;
 }
 
 const steps = [
@@ -152,8 +156,12 @@ export default function LandingPage({
   onNavigateToDashboard,
   onNavigateToProfile,
   onNavigateToLogin,
+  onNavigateToSignup,
+  pendingTemplateId,
+  onDismissPendingTemplate,
 }: LandingPageProps) {
   const { isDark } = useTheme();
+  const pendingTemplateDef = pendingTemplateId ? getTemplateById(pendingTemplateId) : null;
 
   const scrollTo = (id: string) => {
     document.getElementById(id.replace('#', ''))?.scrollIntoView({
@@ -173,6 +181,7 @@ export default function LandingPage({
       <HeroOne
         onStartBuilding={onStartBuilding}
         onNavigateToLogin={onNavigateToLogin}
+        onNavigateToSignup={onNavigateToSignup}
         onNavigateToDashboard={onNavigateToDashboard}
         onNavigateToProfile={onNavigateToProfile}
         onScrollTo={scrollTo}
@@ -223,7 +232,42 @@ export default function LandingPage({
             </h2>
           </div>
 
-          <TemplateGallery onSelectTemplate={() => onStartBuilding()} />
+          {pendingTemplateDef && (
+            <div
+              id="preserved-template-banner"
+              className="mb-8 max-w-2xl mx-auto p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/30 flex flex-col sm:flex-row items-center justify-between gap-3"
+            >
+              <div className="text-center sm:text-left">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  Ready to continue with {pendingTemplateDef.name}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-neutral-300 mt-0.5">
+                  Your selected template was preserved. Open it in the editor or choose another template below.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  id="continue-preserved-template-btn"
+                  onClick={() => onStartBuilding(pendingTemplateDef.id)}
+                  className="px-4 py-2 min-h-[38px] rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  Open in Editor
+                </button>
+                {onDismissPendingTemplate && (
+                  <button
+                    type="button"
+                    onClick={onDismissPendingTemplate}
+                    className="px-3 py-2 min-h-[38px] rounded-lg border border-slate-300 dark:border-neutral-700 text-xs font-medium text-slate-600 dark:text-neutral-300 hover:bg-white dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <TemplateGallery onSelectTemplate={(templateId) => onStartBuilding(templateId)} />
         </div>
       </section>
 
