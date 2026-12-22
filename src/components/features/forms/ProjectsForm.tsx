@@ -55,14 +55,14 @@ export default function ProjectsForm() {
               <Label className={labelClass}>Technologies Used *</Label>
               <Input value={proj.technologies || ''} onChange={e => updateProject(proj.id, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" className={inputClass} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <Label className={labelClass}>Start Date</Label>
-                <Input type="month" value={proj.startDate || ''} onChange={e => updateProject(proj.id, { startDate: e.target.value })} className={inputClass} />
+                <Input type="text" value={proj.startDate || ''} onChange={e => updateProject(proj.id, { startDate: e.target.value })} placeholder="e.g., Jan 2024" className={inputClass} />
               </div>
               <div>
                 <Label className={labelClass}>End Date</Label>
-                <Input type="month" value={proj.endDate || ''} onChange={e => updateProject(proj.id, { endDate: e.target.value })} className={inputClass} />
+                <Input type="text" value={proj.endDate || ''} onChange={e => updateProject(proj.id, { endDate: e.target.value })} placeholder="e.g., Apr 2024" className={inputClass} />
               </div>
             </div>
             <div>

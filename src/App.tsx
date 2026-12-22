@@ -8,12 +8,14 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './context/ThemeContext';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LandingPage from './pages/LandingPage';
+import NotFoundPage from './pages/NotFoundPage';
 import FloatingPathsBackground from './components/ui/floating-paths-background';
 import { useResumeStore } from './stores/resumeStore';
 import { TemplateType, normalizeTemplateId } from './types/resume';
@@ -113,12 +115,39 @@ function AppRoutes() {
     }
   }, [isAuthenticated, location.pathname, pendingTemplateId, setSelectedTemplate]);
 
-  // Clear pending banner if user logs out
+  // Clear pending modal if user logs out
   useEffect(() => {
     if (!isAuthenticated) {
       setShowHomeCreateModal(false);
     }
   }, [isAuthenticated]);
+
+  // Keep page <title> and canonical URL accurate for SEO & browser tabs
+  useEffect(() => {
+    const path = location.pathname;
+    const titleMap: Record<string, string> = {
+      '/': 'Resume Craft – Professional ATS-Friendly Resume Builder',
+      '/login': 'Sign In – Resume Craft',
+      '/signup': 'Create Account – Resume Craft',
+      '/forgot-password': 'Reset Password – Resume Craft',
+      '/profile': 'My Profile – Resume Craft',
+      '/resumes': 'My Resumes – Resume Craft',
+      '/templates': 'Resume Templates – Resume Craft',
+      '/settings': 'Account Settings – Resume Craft',
+    };
+    if (path.startsWith('/editor')) {
+      document.title = 'Resume Editor – Resume Craft';
+    } else if (path.startsWith('/designer')) {
+      document.title = 'Custom Resume Designer – Resume Craft';
+    } else {
+      document.title = titleMap[path] || 'Page Not Found – Resume Craft';
+    }
+
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical && typeof window !== 'undefined') {
+      canonical.setAttribute('href', `${window.location.origin}${path}`);
+    }
+  }, [location.pathname]);
 
   const handleAuthSuccess = () => {
     const preserved = readPendingTemplate();
@@ -396,8 +425,8 @@ function AppRoutes() {
               }
             />
 
-            {/* Catch-all fallback to Main Homepage */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Proper 404 Not Found handling */}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
         </ErrorBoundary>
@@ -431,13 +460,15 @@ export default function App() {
       fallbackTitle="Application Error"
       fallbackMessage="Something went wrong while running Resume Craft. You can refresh or try again."
     >
-      <ThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </AuthProvider>
-      </ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

@@ -1,9 +1,8 @@
-import jsPDF from 'jspdf';
+import type jsPDF from 'jspdf';
 import {
   CustomDocument,
   DesignerBlock,
   DesignerFontFamily,
-  DocumentTheme,
   TableBlock,
   TableRow,
   TextStyle,
@@ -55,12 +54,13 @@ function resolveFontStyle(bold?: boolean, italic?: boolean): 'normal' | 'bold' |
  * Preserves typography, colors, columns, multi-page breaks, images, borders, merged table cells,
  * automatic row height expansion, orphan-row protection, and repeated header rows on page breaks.
  */
-export function buildCustomDocumentPDF(doc: CustomDocument): jsPDF {
+export async function buildCustomDocumentPDF(doc: CustomDocument): Promise<jsPDF> {
+  const { default: JsPDF } = await import('jspdf');
   const ps = doc.pageSettings;
   const theme = doc.theme;
   const isLandscape = ps.orientation === 'landscape';
 
-  const pdf = new jsPDF({
+  const pdf = new JsPDF({
     orientation: isLandscape ? 'landscape' : 'portrait',
     unit: 'mm',
     format: 'a4',
@@ -677,8 +677,11 @@ export function buildCustomDocumentPDF(doc: CustomDocument): jsPDF {
   return pdf;
 }
 
-export function exportCustomDocumentToPDF(doc: CustomDocument, fileName?: string): void {
-  const pdf = buildCustomDocumentPDF(doc);
+export async function exportCustomDocumentToPDF(
+  doc: CustomDocument,
+  fileName?: string
+): Promise<void> {
+  const pdf = await buildCustomDocumentPDF(doc);
   const safeName = (fileName || doc.title || 'custom_resume')
     .trim()
     .replace(/[^a-zA-Z0-9_-]+/g, '_');

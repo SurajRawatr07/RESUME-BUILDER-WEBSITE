@@ -206,13 +206,27 @@
   }
 }
 
-/* ─── Focus visible: accessible neutral focus styles (No yellow focus rings) ─── */
+/* ─── Focus visible: crisp accessible keyboard focus ring ─── */
 :focus-visible {
-  outline: 1px solid rgba(0, 0, 0, 0.25);
+  outline: 2px solid #4f46e5;
   outline-offset: 2px;
 }
 .dark :focus-visible {
-  outline: 1px solid rgba(255, 255, 255, 0.25);
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ─── Neutral Subtle Interaction Transitions ─── */

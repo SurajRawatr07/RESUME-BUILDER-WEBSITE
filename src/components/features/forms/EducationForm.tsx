@@ -61,10 +61,10 @@ export default function EducationForm() {
                 <Input value={edu.location || ''} onChange={e => updateEducation(edu.id, { location: e.target.value })} placeholder="Berkeley, CA" className={inputClass} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <Label className={labelClass}>Graduation Date *</Label>
-                <Input type="month" value={edu.graduationDate || ''} onChange={e => updateEducation(edu.id, { graduationDate: e.target.value })} className={inputClass} />
+                <Input type="text" value={edu.graduationDate || ''} onChange={e => updateEducation(edu.id, { graduationDate: e.target.value })} placeholder="e.g., May 2024 or 2020 – 2024" className={inputClass} />
               </div>
               <div>
                 <Label className={labelClass}>GPA</Label>

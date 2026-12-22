@@ -110,7 +110,7 @@ export default function AuthPage({
       setIsLoading(false);
 
       if (res.success) {
-        setSuccessMessage("Welcome back! Redirecting to your dashboard...");
+        setSuccessMessage("Welcome back! Redirecting to Resume Craft...");
         setTimeout(() => {
           if (onLoginSuccess) {
             onLoginSuccess();
@@ -160,7 +160,7 @@ export default function AuthPage({
       setIsLoading(false);
 
       if (res.success) {
-        setSuccessMessage("Account created successfully! Taking you to your dashboard...");
+        setSuccessMessage("Account created successfully! Taking you to Resume Craft...");
         setTimeout(() => {
           if (onSignupSuccess) {
             onSignupSuccess();
@@ -178,7 +178,7 @@ export default function AuthPage({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-center items-center px-4 py-8 sm:px-6 lg:px-8 bg-transparent text-slate-900 dark:text-gray-100 transition-colors duration-200 relative">
+    <div className="min-h-screen w-full flex flex-col justify-center items-center px-4 pt-16 pb-8 sm:py-12 sm:px-6 lg:px-8 bg-transparent text-slate-900 dark:text-gray-100 transition-colors duration-200 relative">
       {/* Top Controls: Back to Home & Theme Switcher */}
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20">
         {onBackToHome && (
@@ -248,23 +248,31 @@ export default function AuthPage({
 
           {/* Alert Message for Errors */}
           {error && (
-            <div className="mb-5 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 flex items-start gap-2.5 text-red-700 dark:text-red-300 text-sm">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mb-5 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 flex items-start gap-2.5 text-red-700 dark:text-red-300 text-sm"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-600 dark:text-red-400" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Alert Message for Success */}
           {successMessage && (
-            <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 flex items-start gap-2.5 text-emerald-700 dark:text-emerald-300 text-sm">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 flex items-start gap-2.5 text-emerald-700 dark:text-emerald-300 text-sm"
+            >
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {/* Sign In Form */}
           {mode === "signin" ? (
-            <form onSubmit={handleSignIn} className="space-y-4">
+            <form onSubmit={handleSignIn} noValidate className="space-y-4">
               {/* Email Address */}
               <div>
                 <label
@@ -328,9 +336,8 @@ export default function AuthPage({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -379,7 +386,7 @@ export default function AuthPage({
             </form>
           ) : (
             /* Sign Up Form */
-            <form onSubmit={handleSignUp} className="space-y-4">
+            <form onSubmit={handleSignUp} noValidate className="space-y-4">
               {/* Full Name */}
               <div>
                 <label
@@ -458,9 +465,8 @@ export default function AuthPage({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -532,11 +538,10 @@ export default function AuthPage({
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    tabIndex={-1}
                     aria-label={
-                      showConfirmPassword ? "Hide password" : "Show password"
+                      showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                     }
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors cursor-pointer"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-4 h-4" />

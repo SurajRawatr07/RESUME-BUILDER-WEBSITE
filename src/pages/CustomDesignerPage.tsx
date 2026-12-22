@@ -458,10 +458,15 @@ export default function CustomDesignerPage() {
     showNotice(`Saved "${name}" to My Custom Templates`);
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     setShowExportMenu(false);
-    exportCustomDocumentToPDF(doc, doc.title);
-    showNotice('Vector PDF downloaded');
+    try {
+      await exportCustomDocumentToPDF(doc, doc.title);
+      showNotice('Vector PDF downloaded');
+    } catch (err) {
+      console.error('[CustomDesigner] PDF export failed:', err);
+      showNotice('Could not generate PDF. Please try again.');
+    }
   };
 
   const handlePrint = () => {
@@ -527,7 +532,7 @@ export default function CustomDesignerPage() {
             onChange={(e) => setTitle(e.target.value)}
             aria-label="Resume document title"
             placeholder="Custom Resume Title"
-            className="w-32 sm:w-48 md:w-56 px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border border-transparent hover:border-slate-300 dark:hover:border-neutral-700 focus:border-indigo-500 focus:outline-none bg-transparent truncate"
+            className="w-24 xs:w-32 sm:w-48 md:w-56 min-w-0 px-2 py-1.5 text-xs sm:text-sm font-bold rounded-lg border border-transparent hover:border-slate-300 dark:hover:border-neutral-700 focus:border-indigo-500 focus:outline-none bg-transparent truncate"
           />
 
           <span
@@ -697,7 +702,7 @@ export default function CustomDesignerPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-4 text-xs font-semibold">
+        <div className="grid grid-cols-4 text-[11px] sm:text-xs font-semibold" role="tablist" aria-label="Designer workspace panels">
           {(
             [
               { id: 'canvas', label: 'Canvas', icon: FileText },
@@ -712,16 +717,18 @@ export default function CustomDesignerPage() {
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 id={`mobile-tab-${item.id}`}
                 onClick={() => setMobileTab(item.id)}
-                className={`flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] border-b-2 transition-colors ${
+                className={`flex items-center justify-center gap-1 px-1 py-2.5 min-h-[44px] border-b-2 transition-colors cursor-pointer ${
                   active
                     ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/20'
                     : 'border-transparent text-slate-600 dark:text-neutral-400'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}

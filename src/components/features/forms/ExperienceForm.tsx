@@ -63,14 +63,14 @@ export default function ExperienceForm() {
                 <Input value={exp.location || ''} onChange={e => updateExperience(exp.id, { location: e.target.value })} placeholder="SF, CA" className={inputClass} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <Label className={labelClass}>Start Date *</Label>
-                <Input type="month" value={exp.startDate || ''} onChange={e => updateExperience(exp.id, { startDate: e.target.value })} className={inputClass} />
+                <Input type="text" value={exp.startDate || ''} onChange={e => updateExperience(exp.id, { startDate: e.target.value })} placeholder="e.g., Jan 2023" className={inputClass} />
               </div>
               <div>
                 <Label className={labelClass}>End Date</Label>
-                <Input type="month" value={exp.endDate || ''} onChange={e => updateExperience(exp.id, { endDate: e.target.value })} disabled={exp.current} className={inputClass} />
+                <Input type="text" value={exp.current ? 'Present' : (exp.endDate || '')} onChange={e => updateExperience(exp.id, { endDate: e.target.value })} placeholder="e.g., May 2025" disabled={exp.current} className={inputClass} />
               </div>
             </div>
             <div className="flex items-center gap-2">

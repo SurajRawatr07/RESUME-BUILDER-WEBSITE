@@ -77,9 +77,12 @@ export function cleanUrl(url?: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 }
 
+const UNSAFE_PROTOCOL_RE = /^\s*(javascript|vbscript|data):/i;
+
 export function ensureHttp(url?: string): string {
   if (!url) return '';
   const trimmed = url.trim();
+  if (!trimmed || UNSAFE_PROTOCOL_RE.test(trimmed)) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }
@@ -90,6 +93,7 @@ export function getContactHref(
 ): string {
   if (!value) return '';
   const trimmed = value.trim();
+  if (!trimmed || UNSAFE_PROTOCOL_RE.test(trimmed)) return '';
   if (type === 'email') return `mailto:${trimmed}`;
   if (type === 'phone') return `tel:${trimmed.replace(/[^\d+]/g, '')}`;
   if (type === 'github') {

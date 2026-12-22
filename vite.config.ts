@@ -7,6 +7,14 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'motion-vendor': ['framer-motion'],
+        },
+      },
+    },
   },
   server: {
     host: '0.0.0.0',

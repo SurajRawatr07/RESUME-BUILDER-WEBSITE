@@ -175,6 +175,13 @@ export default function LandingPage({
         isDark ? 'text-[#F3F3EE]' : 'text-gray-900'
       }`}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* ========================================
           1. HERO-01 TEMPLATE (Header + Hero + BrandSlider)
       ======================================== */}
@@ -187,6 +194,7 @@ export default function LandingPage({
         onScrollTo={scrollTo}
       />
 
+      <main id="main-content">
       {/* ========================================
           2. HOW IT WORKS
       ======================================== */}
@@ -309,6 +317,7 @@ export default function LandingPage({
           </DisclosureGroup>
         </div>
       </section>
+      </main>
 
       {/* ========================================
           6. FOOTER
