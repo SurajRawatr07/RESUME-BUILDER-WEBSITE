@@ -93,9 +93,9 @@ export default function ProfileDropdown({
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={`Account menu for ${user.name}`}
-        className="flex items-center gap-2 pl-1 pr-2.5 py-1 min-h-[40px] rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer shrink-0"
+        className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 h-[38px] sm:h-[40px] rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/80 dark:bg-neutral-900/80 hover:bg-slate-50 dark:hover:bg-neutral-800/90 hover:border-black/[0.14] dark:hover:border-white/[0.18] shadow-2xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer shrink-0"
       >
-        <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shrink-0">
+        <div className="w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-full overflow-hidden flex items-center justify-center font-semibold text-[11px] tracking-tight bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 ring-1 ring-black/[0.06] dark:ring-white/[0.12] shrink-0">
           {user.avatar ? (
             <img
               src={user.avatar}
@@ -108,12 +108,12 @@ export default function ProfileDropdown({
           )}
         </div>
 
-        <span className="hidden sm:inline-block text-[13.5px] font-semibold text-slate-900 dark:text-white max-w-[115px] truncate whitespace-nowrap">
+        <span className="hidden sm:inline-block text-[13.5px] font-medium leading-none text-slate-800 dark:text-neutral-100 max-w-[104px] truncate whitespace-nowrap">
           {user.name}
         </span>
 
         <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-500 dark:text-neutral-400 transition-transform duration-200 shrink-0 ${
+          className={`w-3 h-3 text-slate-400 dark:text-neutral-500 transition-transform duration-200 shrink-0 ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}
           aria-hidden="true"
@@ -130,12 +130,12 @@ export default function ProfileDropdown({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -4 }}
             transition={{ duration: 0.14, ease: "easeOut" }}
-            className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-xl bg-white dark:bg-[#171717] border border-slate-200 dark:border-neutral-800 shadow-lg z-50 overflow-hidden"
+            className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-24px)] rounded-xl bg-white dark:bg-[#171717] border border-slate-200/90 dark:border-neutral-800 shadow-xl shadow-black/[0.08] dark:shadow-black/40 z-50 overflow-hidden"
           >
             {/* User Header */}
-            <div className="px-4 py-3.5 border-b border-slate-100 dark:border-neutral-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold text-sm bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shrink-0">
+            <div className="px-3.5 py-3 border-b border-slate-100 dark:border-neutral-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center font-semibold text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 ring-1 ring-black/[0.06] dark:ring-white/[0.12] shrink-0">
                   {user.avatar ? (
                     <img
                       src={user.avatar}
@@ -149,7 +149,7 @@ export default function ProfileDropdown({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white truncate leading-snug">
                     {user.name}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-neutral-400 truncate mt-0.5">
