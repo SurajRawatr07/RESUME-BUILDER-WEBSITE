@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   Menu,
   X,
-  ArrowUpRight,
   Github,
   Linkedin,
   FileText,
@@ -26,7 +25,7 @@ import {
   NavigationMenuList,
 } from "@/components/ui/navigation-menu";
 import { Button } from "@/components/ui/button";
-import { cn, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import BrandWordmark from "@/components/ui/BrandWordmark";
 import CinematicThemeSwitcher from "@/components/ui/CinematicThemeSwitcher";
@@ -50,39 +49,9 @@ export interface HeaderProps {
   onScrollTo?: (href: string) => void;
 }
 
-const HeaderActionPill = ({
-  label = "Create Resume",
-  onClick,
-  className,
-  id,
-}: {
-  label?: string;
-  onClick?: () => void;
-  className?: string;
-  id?: string;
-}) => (
-  <Button
-    id={id}
-    type="button"
-    onClick={onClick}
-    className={cn(
-      "relative text-sm font-medium rounded-full h-10 p-1 ps-4 pe-12 group transition-all duration-500 hover:ps-12 hover:pe-4 w-fit overflow-hidden cursor-pointer shrink-0",
-      className
-    )}
-  >
-    <span className="relative z-10 transition-all duration-500 whitespace-nowrap">
-      {label}
-    </span>
-    <span className="absolute right-1 w-8 h-8 bg-background text-foreground rounded-full flex items-center justify-center transition-all duration-500 group-hover:right-[calc(100%-36px)] group-hover:rotate-45">
-      <ArrowUpRight size={16} />
-    </span>
-  </Button>
-);
-
 const Header = ({
   navigationData,
   className,
-  onStartBuilding,
   onNavigateToLogin,
   onNavigateToSignup,
   onNavigateToProfile,
@@ -177,14 +146,14 @@ const Header = ({
     >
       <div
         className={cn(
-          "w-full max-w-6xl flex items-center h-fit justify-between gap-2.5 lg:gap-4 transition-all duration-500",
+          "w-full max-w-6xl flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center h-fit justify-between gap-2.5 lg:gap-4 transition-all duration-500",
           sticky
-            ? "px-3.5 py-2 sm:p-2.5 bg-background/75 backdrop-blur-lg border border-border/50 shadow-2xl shadow-primary/5 rounded-full"
+            ? "px-3.5 py-2 sm:px-4 sm:py-2 bg-background/80 backdrop-blur-lg border border-border/50 shadow-2xl shadow-primary/5 rounded-full"
             : "bg-transparent border-transparent"
         )}
       >
-        {/* Logo */}
-        <div className="shrink-0 pl-1">
+        {/* LEFT: Logo */}
+        <div className="shrink-0 pl-1 justify-self-start">
           <a
             href="#home"
             onClick={(e) => handleLinkClick(e, "#home")}
@@ -195,84 +164,99 @@ const Header = ({
           </a>
         </div>
 
-        {/* Desktop Navigation */}
-        <div className="max-lg:hidden">
-          <NavigationMenu className="bg-muted/90 p-1 rounded-full border border-border/40">
-            <NavigationMenuList className="flex gap-0.5 space-x-0">
-              {navigationData.map((navItem) => {
-                const sectionId = navItem.href.replace("#", "");
-                const isActive = activeSection === sectionId;
-                return (
-                  <NavigationMenuItem key={navItem.title}>
-                    <NavigationMenuLink
-                      id={`nav-link-${sectionId}`}
-                      href={navItem.href}
-                      onClick={(e) => handleLinkClick(e, navItem.href)}
-                      className={cn(
-                        "inline-block px-3 xl:px-4 py-1.5 text-[13px] xl:text-sm font-medium rounded-full text-muted-foreground hover:text-foreground hover:bg-background outline outline-transparent hover:outline-border hover:shadow-sm transition tracking-normal whitespace-nowrap",
-                        isActive
-                          ? "bg-background text-foreground shadow-sm"
-                          : ""
-                      )}
-                      aria-current={isActive ? "page" : undefined}
-                    >
-                      {navItem.title}
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                );
-              })}
-            </NavigationMenuList>
-          </NavigationMenu>
+        {/* CENTER: One Unified Rounded Navigation Pill (Links + Authenticated Avatar) */}
+        <div className="hidden lg:flex justify-self-center">
+          <div
+            id="unified-nav-pill"
+            className="inline-flex items-center bg-muted/90 p-1 rounded-full border border-border/40"
+          >
+            <NavigationMenu>
+              <NavigationMenuList className="flex gap-0.5 space-x-0">
+                {navigationData.map((navItem) => {
+                  const sectionId = navItem.href.replace("#", "");
+                  const isActive = activeSection === sectionId;
+                  return (
+                    <NavigationMenuItem key={navItem.title}>
+                      <NavigationMenuLink
+                        id={`nav-link-${sectionId}`}
+                        href={navItem.href}
+                        onClick={(e) => handleLinkClick(e, navItem.href)}
+                        className={cn(
+                          "inline-flex items-center h-8 px-3.5 xl:px-4 text-[13px] xl:text-sm font-medium rounded-full text-muted-foreground hover:text-foreground hover:bg-background/80 outline outline-transparent hover:outline-border/60 transition tracking-normal whitespace-nowrap",
+                          isActive
+                            ? "bg-background text-foreground shadow-sm"
+                            : ""
+                        )}
+                        aria-current={isActive ? "page" : undefined}
+                      >
+                        {navItem.title}
+                      </NavigationMenuLink>
+                    </NavigationMenuItem>
+                  );
+                })}
+              </NavigationMenuList>
+            </NavigationMenu>
+
+            {isAuthenticated && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-px bg-border/80 mx-1.5 shrink-0"
+                />
+                <div className="pr-0.5 flex items-center">
+                  <ProfileDropdown
+                    triggerId="profile-dropdown-trigger"
+                    onNavigateToProfile={onNavigateToProfile}
+                    onNavigateToResumes={() => navigate("/resumes")}
+                    onNavigateToSettings={() => navigate("/settings")}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Desktop & Mobile Controls */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        {/* RIGHT: Theme Toggle + Logged-Out Auth Actions + Mobile Controls */}
+        <div className="flex items-center justify-self-end gap-2 sm:gap-2.5 shrink-0">
           {/* Theme Switcher */}
           <div className="flex items-center shrink-0">
             <CinematicThemeSwitcher size="navbar" />
           </div>
 
-          {/* Authenticated User Profile Avatar & Dropdown (visible on both desktop & mobile) */}
-          {isAuthenticated && (
-            <ProfileDropdown
-              onNavigateToProfile={onNavigateToProfile}
-              onNavigateToResumes={() => navigate("/resumes")}
-              onNavigateToSettings={() => navigate("/settings")}
-            />
+          {/* Desktop Logged-Out Auth Actions (Hidden after login) */}
+          {!isAuthenticated && (
+            <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+              <Button
+                id="desktop-nav-login-btn"
+                type="button"
+                variant="ghost"
+                onClick={handleGoLogin}
+                className="rounded-full h-9 px-4 text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                Login
+              </Button>
+              <Button
+                id="desktop-nav-signup-btn"
+                type="button"
+                onClick={handleGoSignup}
+                className="rounded-full h-9 px-4 text-sm font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                Sign Up
+              </Button>
+            </div>
           )}
 
-          {/* Desktop Auth & Primary CTA */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
-            {isAuthenticated ? (
-              onStartBuilding && (
-                <HeaderActionPill
-                  id="desktop-nav-create-btn"
-                  label="Create Resume"
-                  onClick={() => onStartBuilding()}
-                />
-              )
-            ) : (
-              <>
-                <Button
-                  id="desktop-nav-login-btn"
-                  type="button"
-                  variant="ghost"
-                  onClick={handleGoLogin}
-                  className="rounded-full h-10 px-4 text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
-                >
-                  Login
-                </Button>
-                <Button
-                  id="desktop-nav-signup-btn"
-                  type="button"
-                  onClick={handleGoSignup}
-                  className="rounded-full h-10 px-5 text-sm font-semibold transition-colors cursor-pointer shrink-0"
-                >
-                  Sign Up
-                </Button>
-              </>
-            )}
-          </div>
+          {/* Mobile Authenticated Circular Avatar (Icon-only, no username) */}
+          {isAuthenticated && (
+            <div className="lg:hidden flex items-center shrink-0">
+              <ProfileDropdown
+                triggerId="mobile-profile-dropdown-trigger"
+                onNavigateToProfile={onNavigateToProfile}
+                onNavigateToResumes={() => navigate("/resumes")}
+                onNavigateToSettings={() => navigate("/settings")}
+              />
+            </div>
+          )}
 
           {/* Mobile / Tablet Sheet Trigger */}
           <div className="lg:hidden flex items-center shrink-0">
@@ -282,7 +266,7 @@ const Header = ({
                   id="mobile-menu-trigger"
                   type="button"
                   aria-label="Open menu"
-                  className="rounded-full border border-border p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center bg-background/80 hover:bg-muted transition-colors cursor-pointer"
+                  className="rounded-full border border-border p-2 min-w-[36px] min-h-[36px] flex items-center justify-center bg-background/80 hover:bg-muted transition-colors cursor-pointer"
                 >
                   <Menu width={18} height={18} aria-hidden="true" />
                 </button>
@@ -354,45 +338,9 @@ const Header = ({
                       </NavigationMenuList>
                     </NavigationMenu>
 
-                    {/* Mobile Auth / CTA Controls */}
+                    {/* Mobile Account / Auth Controls */}
                     {isAuthenticated && user ? (
-                      <div className="flex flex-col gap-1.5 pt-3 border-t border-border/60">
-                        <div className="py-2 flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs bg-primary text-primary-foreground shrink-0">
-                            {user.avatar ? (
-                              <img
-                                src={user.avatar}
-                                alt={user.name}
-                                className="w-full h-full object-cover"
-                                referrerPolicy="no-referrer"
-                              />
-                            ) : (
-                              <span>{getInitials(user.name)}</span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate">
-                              {user.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {user.email}
-                            </p>
-                          </div>
-                        </div>
-
-                        {onStartBuilding && (
-                          <div className="py-1">
-                            <HeaderActionPill
-                              id="mobile-nav-create-btn"
-                              label="Create Resume"
-                              onClick={() => {
-                                setIsOpen(false);
-                                onStartBuilding();
-                              }}
-                            />
-                          </div>
-                        )}
-
+                      <div className="flex flex-col gap-1 pt-3 border-t border-border/60">
                         <button
                           type="button"
                           onClick={() => {
